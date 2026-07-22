@@ -1,0 +1,165 @@
+{
+  "id": "googlemaps2social",
+  "name": "Google-Maps-Posts zu Social-Media",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 1
+            }
+          ]
+        }
+      },
+      "id": "a1111111-1111-4111-8111-111111111111",
+      "name": "Zeitplan (stuendlich pruefen)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.GOOGLE_POSTS_URL }}",
+        "authentication": "none",
+        "options": {}
+      },
+      "id": "a2222222-2222-4222-8222-222222222222",
+      "name": "Google-Posts holen (Maps)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        460,
+        300
+      ],
+      "notes": "Echte Nutzung: authentication auf OAuth2 (Google) umstellen und Business-Profile-API-URL setzen."
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "localPosts",
+        "options": {}
+      },
+      "id": "a3333333-3333-4333-8333-333333333333",
+      "name": "Posts aufteilen",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        680,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b1111111-1111-4111-8111-111111111111",
+              "name": "content",
+              "type": "string",
+              "value": "={{ $json.summary }}"
+            },
+            {
+              "id": "b2222222-2222-4222-8222-222222222222",
+              "name": "text",
+              "type": "string",
+              "value": "={{ $json.summary }}"
+            },
+            {
+              "id": "b3333333-3333-4333-8333-333333333333",
+              "name": "media_url",
+              "type": "string",
+              "value": "={{ ($json.media && $json.media[0] && $json.media[0].googleUrl) || '' }}"
+            },
+            {
+              "id": "b4444444-4444-4444-8444-444444444444",
+              "name": "source_url",
+              "type": "string",
+              "value": "={{ $json.searchUrl || '' }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a4444444-4444-4444-8444-444444444444",
+      "name": "Beitrag aufbereiten",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        900,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SOCIAL_WEBHOOK_URL }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ content: $json.content, text: $json.text, media_url: $json.media_url, source_url: $json.source_url }) }}",
+        "options": {}
+      },
+      "id": "a5555555-5555-4555-8555-555555555555",
+      "name": "Per API an Plattform senden",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1120,
+        300
+      ],
+      "notes": "Echte Nutzung: durch Plattform-Node (X/Facebook/Instagram/LinkedIn) mit OAuth2-Credential ersetzen oder URL/Auth auf die jeweilige API setzen."
+    }
+  ],
+  "connections": {
+    "Zeitplan (stuendlich pruefen)": {
+      "main": [
+        [
+          {
+            "node": "Google-Posts holen (Maps)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google-Posts holen (Maps)": {
+      "main": [
+        [
+          {
+            "node": "Posts aufteilen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Posts aufteilen": {
+      "main": [
+        [
+          {
+            "node": "Beitrag aufbereiten",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Beitrag aufbereiten": {
+      "main": [
+        [
+          {
+            "node": "Per API an Plattform senden",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

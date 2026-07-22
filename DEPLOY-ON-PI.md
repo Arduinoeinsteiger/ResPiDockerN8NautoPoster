@@ -1,0 +1,110 @@
+# Deploy auf den Raspberry Pi 4
+
+Arbeitsauftrag fuer Mensch + **lokalen** Cursor-Agenten (`Local` + `Agent`). Cloud-Agenten erreichen das LAN nicht.
+
+Repo: `https://github.com/Arduinoeinsteiger/ResPiDockerN8NautoPoster` · Branch: `main`
+
+Inhalt des Setups: siehe [`README.md`](README.md) (`docker-compose.yml`, `install-on-pi.sh`, Workflows).
+
+---
+
+## Zone-Denkdurchgang (Wenn → Dann → brauchst du)
+
+Ziel: Pi per SSH erreichbar, darauf nur Docker/n8n — **kein Desktop noetig**.
+
+### Zone 1 — SD brennen (nur du, Imager-GUI)
+
+**Wenn** du **Raspberry Pi OS Lite (64-bit)** waehlst und **vor Write** Customisation setzt (SSH an, User/Passwort, **SSID + PSK**, Hostname)  
+**dann** liegen SSH und WLAN auf der Karte; nach dem Boot lauscht `sshd`.  
+
+**Wenn** Customisation fehlt oder nur Desktop ohne SSH  
+**dann** kann der Pi am Wizard haengen — von aussen unerreichbar.  
+
+**Wenn** ein Agent per CLI ein gecachtes Desktop-Image flashst  
+**dann** fehlen oft genau diese Felder → vermeiden.
+
+**In dieser Zone brauchst du:** echte ~64-GB-Karte, Imager-GUI, Lite, WLAN-Zugangsdaten **im Imager**, SSH-User.  
+**Nicht:** Agent, Docker, Discord-Webhook, Kommentare in der Laptop-`~/.ssh/config`.
+
+### Zone 2 — Karte in den Pi, Netz
+
+**Wenn** LAN (Ethernet) steckt  
+**dann** ist die eth-IP die **Arbeits-IP** (oft Gigabit; bei VG-Setup z. B. `192.168.1.8`).  
+
+**Wenn** WLAN aus Zone 1 zusaetzlich verbindet  
+**dann** gibt es oft eine zweite IP — mDNS kann die WLAN-IP bevorzugen. SSH-Config trotzdem auf **LAN-IP**.  
+
+**Wenn** nur der MicroSD-Adapter im Laptop steckt, `lsblk` aber eine Karte zeigt  
+**dann** Adapter/Reader kann luegen — **keine** Schreibaktion, nachfragen.
+
+**Brauchst du:** LAN-Kabel, IP notieren, `HostName` in SSH-Config = LAN-IP.  
+**Nicht:** PSK nur in SSH-Config-Kommentaren (aendert am Pi nichts).
+
+### Zone 3 — SSH-Beweis (Gate)
+
+**Wenn** `ssh USER@LAN-IP 'hostname; hostname -I; whoami'` klappt  
+**dann** Zone 4 freigegeben.  
+
+**Wenn** Ping ok, Port 22 zu → zurueck Zone 1 / am Pi SSH aktivieren — **nicht** wild flashen.  
+**Wenn** Ping tot → Strom/Kabel/IP zuerst.
+
+**Brauchst du:** User/Pass oder Key, einmal Bestaetigung „richtiger Pi“.
+
+### Zone 4 — Docker / n8n (Agent oder manuell)
+
+**Wenn** Zone 3 gruen ist  
+**dann:** Repo aktualisieren → `bash install-on-pi.sh` → Discord-Webhook in `.env` → Workflow import/aktivieren → curl-Test.
+
+**URLs:** n8n `http://<PI-IP>:5678` · Portainer `https://<PI-IP>:9443`
+
+**Brauchst du:** Discord-Webhook-URL, lokalen Agenten oder SSH-Terminal.
+
+---
+
+## Agent-Verbote
+
+- Kein ISO/`dd`/Imager-CLI durch den Agenten — Image brennt **der Mensch**.
+- Kein „WLAN eingerichtet“, wenn SSID/PSK nicht **auf dem Pi** (Imager oder `nmcli`) landen.
+- Bei Karten-/Adapter-Mismatch oder Widerspruch („Pi laeuft“ + „Karte im Laptop“) → **Stopp**, nachfragen.
+- Keine Installation vor Zone-3-SSH-Beweis.
+
+---
+
+## Prompt fuer den lokalen Agenten
+
+> Ersetze `<PI-USER>`, `<PI-IP>` und `<DISCORD_WEBHOOK_URL>`. Primär **LAN-IP** (nicht WLAN-IP).
+
+```
+Ziel: n8n-Autoposting aus https://github.com/Arduinoeinsteiger/ResPiDockerN8NautoPoster (Branch main)
+auf dem Raspberry Pi installieren und Discord live schalten.
+
+Lies zuerst DEPLOY-ON-PI.md (Zonen + Verbote). Kein ISO flashen.
+Pi: <PI-USER>@<PI-IP>   Discord-Webhook: <DISCORD_WEBHOOK_URL>
+
+1. Repo klonen/aktualisieren (main)
+2. SSH: hostname + hostname -I zeigen, auf Bestaetigung warten
+3. Auf dem Pi: cd ResPiDockerN8NautoPoster, bash install-on-pi.sh
+4. DISCORD_WEBHOOK_URL in .env setzen, docker compose up -d
+5. Workflow:
+   docker exec n8n n8n import:workflow --input=/workflows/discord-autopost.json
+   docker exec n8n n8n update:workflow --id discordautopost1 --active=true
+6. Live-Test curl an Discord, Ergebnis zeigen
+7. URLs: http://<PI-IP>:5678 und https://<PI-IP>:9443
+
+Bei Fehlern: Meldung zeigen, fixen, dann weiter.
+```
+
+---
+
+## Kurzfassung manuell (Zone 4)
+
+```bash
+git clone https://github.com/Arduinoeinsteiger/ResPiDockerN8NautoPoster.git
+cd ResPiDockerN8NautoPoster
+bash install-on-pi.sh
+
+nano .env   # DISCORD_WEBHOOK_URL=...
+docker compose up -d
+docker exec n8n n8n import:workflow --input=/workflows/discord-autopost.json
+docker exec n8n n8n update:workflow --id discordautopost1 --active=true
+```

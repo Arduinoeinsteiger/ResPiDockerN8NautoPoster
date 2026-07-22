@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Hinweis-Skript nach SSH (Zone 3 in DEPLOY-ON-PI.md). Installiert nichts selbst.
+# Auf dem Pi:
+#   bash /pfad/zu/ResPiDockerN8NautoPoster/prepare-and-deploy.sh
+# Vom Laptop (LAN-IP bevorzugen):
+#   scp -r ResPiDockerN8NautoPoster/ USER@192.168.1.8:~/
+#   ssh USER@192.168.1.8 'bash ~/ResPiDockerN8NautoPoster/install-on-pi.sh'
+
+set -euo pipefail
+cd "$(dirname "$0")"
+
+echo "Pi-IP (LAN-Beispiel): 192.168.1.8  |  WLAN/mDNS oft: raspberrypi.local"
+echo "Ordner: $(pwd)"
+echo
+echo "Naechster Schritt auf dem Pi:"
+echo "  bash install-on-pi.sh"
+echo
+echo "Danach in .env setzen:"
+echo "  DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/..."
+echo "  N8N_BASIC_AUTH_PASSWORD=..."
+echo "  N8N_HOST=<LAN-IP>  WEBHOOK_URL=http://<LAN-IP>:5678/"
+echo "  docker compose up -d"
+echo
+echo "Workflow:"
+echo "  docker exec n8n n8n import:workflow --input=/workflows/discord-autopost.json"
+echo "  docker exec n8n n8n update:workflow --id discordautopost1 --active=true"
+echo
+echo "Details: README.md und DEPLOY-ON-PI.md"
