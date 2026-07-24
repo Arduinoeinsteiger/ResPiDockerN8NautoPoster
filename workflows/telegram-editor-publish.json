@@ -1,0 +1,315 @@
+{
+  "id": "telegrameditorpub1",
+  "name": "Telegram Editor + Multi-Platform Publish",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": ["message"],
+        "additionalFields": {}
+      },
+      "id": "t1111111-1111-4111-8111-111111111111",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.1,
+      "position": [200, 400],
+      "webhookId": "telegram-editor-respi",
+      "notes": "TODO: n8n Credential \"Telegram API\" mit TELEGRAM_BOT_TOKEN anlegen und hier zuweisen. Erlaubte Chat-ID: TELEGRAM_ALLOWED_CHAT_ID in .env."
+    },
+    {
+      "parameters": {
+        "jsCode": "const staticData = $getWorkflowStaticData('global');\nif (!staticData.drafts) staticData.drafts = {};\n\nconst root = items[0].json;\nconst msg = root.message || root;\nconst chatId = String(msg.chat?.id ?? msg.chatId ?? '');\nconst allowed = String($env.TELEGRAM_ALLOWED_CHAT_ID || '').trim();\nconst textRaw = String(msg.text || msg.caption || '').trim();\nconst from = msg.from?.username || msg.from?.first_name || 'user';\n\nif (allowed && chatId && chatId !== allowed) {\n  return [{ json: { action: 'denied', chatId, reply: 'Zugriff verweigert. Chat-ID nicht freigeschaltet.' } }];\n}\n\nif (!textRaw) {\n  return [{ json: { action: 'help', chatId, reply: helpText() } }];\n}\n\nconst draft = staticData.drafts[chatId] || { text: '', media_url: '' };\nconst lower = textRaw.toLowerCase();\n\nif (lower === '/start' || lower === '/help') {\n  return [{ json: { action: 'help', chatId, reply: helpText() } }];\n}\nif (lower === '/cancel') {\n  delete staticData.drafts[chatId];\n  return [{ json: { action: 'cancel', chatId, reply: 'Entwurf geloescht.' } }];\n}\nif (lower === '/show') {\n  return [{ json: { action: 'show', chatId, reply: `Aktueller Entwurf:\\n\\n${draft.text || '(leer)'}\\n\\nMedia: ${draft.media_url || '(keine)'}\\n\\n/publish zum Veroeffentlichen.` } }];\n}\nif (lower.startsWith('/media')) {\n  const url = textRaw.replace(/^\\/media\\s*/i, '').trim();\n  if (!url) return [{ json: { action: 'help', chatId, reply: 'Nutzung: /media https://beispiel.de/bild.jpg' } }];\n  draft.media_url = url;\n  staticData.drafts[chatId] = draft;\n  return [{ json: { action: 'draft', chatId, reply: `Media-URL gespeichert.\\n${url}\\n\\n/show dann /publish.` } }];\n}\nif (lower === '/publish' || lower === '/post') {\n  if (!draft.text) {\n    return [{ json: { action: 'help', chatId, reply: 'Kein Text-Entwurf. Zuerst Nachricht senden, dann /publish.' } }];\n  }\n  const payload = {\n    action: 'publish',\n    chatId,\n    content: draft.text,\n    text: draft.text,\n    media_url: draft.media_url || '',\n    username: $env.DISCORD_BOT_USERNAME || 'ResPi Autoposter'\n  };\n  delete staticData.drafts[chatId];\n  return [{ json: payload }];\n}\n\ndraft.text = textRaw;\nif (!draft.media_url) {\n  const maybeUrl = textRaw.split(/\\s+/).find((w) => /^https?:\\/\\/\\S+\\.(jpg|jpeg|png|webp|gif)(\\?\\S*)?$/i.test(w));\n  if (maybeUrl) draft.media_url = maybeUrl;\n}\nstaticData.drafts[chatId] = draft;\nreturn [{\n  json: {\n    action: 'draft',\n    chatId,\n    reply: `Entwurf gespeichert (${from}).\\n\\nVorschau:\\n${draft.text.slice(0, 500)}\\n\\nMedia: ${draft.media_url || '(keine — Instagram: /media <url>)'}\\n\\n/show  /media <url>  /publish  /cancel`\n  }\n}];\n\nfunction helpText() {\n  return [\n    'ResPi Autoposter — Telegram-Editor',\n    '',\n    '1) Beitragstext senden (Entwurf)',\n    '2) Optional: /media https://…/bild.jpg',\n    '3) /show — Entwurf anzeigen',\n    '4) /publish — Discord + Facebook + Instagram + Google Business + LinkedIn',\n    '5) /cancel — Entwurf verwerfen',\n    '',\n    'Credentials: .env.example + README'\n  ].join('\\n');\n}\n"
+      },
+      "id": "t2222222-2222-4222-8222-222222222222",
+      "name": "Befehl + Draft verarbeiten",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 400]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 2 },
+                "conditions": [
+                  {
+                    "id": "cond-publish",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "publish",
+                    "operator": { "type": "string", "operation": "equals" }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "publish"
+            },
+            {
+              "conditions": {
+                "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 2 },
+                "conditions": [
+                  {
+                    "id": "cond-reply",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "publish",
+                    "operator": { "type": "string", "operation": "notEquals" }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "reply_only"
+            }
+          ]
+        },
+        "options": { "fallbackOutput": "none" }
+      },
+      "id": "t3333333-3333-4333-8333-333333333333",
+      "name": "Publish oder nur antworten?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [680, 400]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.telegram.org/bot{{ $env.TELEGRAM_BOT_TOKEN }}/sendMessage",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ chat_id: $json.chatId, text: $json.reply }) }}",
+        "options": {}
+      },
+      "id": "t4444444-4444-4444-8444-444444444444",
+      "name": "Telegram Antwort (Entwurf/Hilfe)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [940, 560]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "prep1", "name": "chatId", "type": "string", "value": "={{ $json.chatId }}" },
+            { "id": "prep2", "name": "content", "type": "string", "value": "={{ $json.content }}" },
+            { "id": "prep3", "name": "text", "type": "string", "value": "={{ $json.text }}" },
+            { "id": "prep4", "name": "media_url", "type": "string", "value": "={{ $json.media_url }}" },
+            { "id": "prep5", "name": "username", "type": "string", "value": "={{ $json.username }}" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "t5555555-5555-4555-8555-555555555555",
+      "name": "Publish-Payload",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [940, 240]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.DISCORD_WEBHOOK_URL }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ username: $json.username || $env.DISCORD_BOT_USERNAME || 'ResPi Autoposter', content: $json.content }) }}",
+        "options": { "response": { "response": { "neverError": true } } }
+      },
+      "id": "t6666666-6666-4666-8666-666666666666",
+      "name": "Post Discord",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1180, 40],
+      "notes": "DISCORD_WEBHOOK_URL"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v21.0/{{ $env.META_PAGE_ID }}/feed",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            { "name": "message", "value": "={{ $json.content }}" },
+            { "name": "access_token", "value": "={{ $env.META_PAGE_ACCESS_TOKEN }}" }
+          ]
+        },
+        "options": { "response": { "response": { "neverError": true } } }
+      },
+      "id": "t7777777-7777-4777-8777-777777777777",
+      "name": "Post Facebook",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1180, 160],
+      "notes": "TODO: META_PAGE_ID + META_PAGE_ACCESS_TOKEN. Alternativ n8n Facebook Graph API Credential."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v21.0/{{ $env.INSTAGRAM_BUSINESS_ACCOUNT_ID }}/media",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            { "name": "image_url", "value": "={{ $json.media_url }}" },
+            { "name": "caption", "value": "={{ $json.content }}" },
+            { "name": "access_token", "value": "={{ $env.META_PAGE_ACCESS_TOKEN }}" }
+          ]
+        },
+        "options": { "response": { "response": { "neverError": true } } }
+      },
+      "id": "t8888888-8888-4888-8888-888888888888",
+      "name": "Instagram Media Container",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1180, 280],
+      "notes": "TODO: oeffentliche image_url noetig. INSTAGRAM_BUSINESS_ACCOUNT_ID + META_PAGE_ACCESS_TOKEN."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v21.0/{{ $env.INSTAGRAM_BUSINESS_ACCOUNT_ID }}/media_publish",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            { "name": "creation_id", "value": "={{ $json.id }}" },
+            { "name": "access_token", "value": "={{ $env.META_PAGE_ACCESS_TOKEN }}" }
+          ]
+        },
+        "options": { "response": { "response": { "neverError": true } } }
+      },
+      "id": "t9999999-9999-4999-8999-999999999999",
+      "name": "Instagram Publish",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1400, 280]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.GOOGLE_BUSINESS_POST_URL }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "=Bearer {{ $env.GOOGLE_ACCESS_TOKEN }}" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ languageCode: 'de', summary: $json.content, topicType: 'STANDARD' }) }}",
+        "options": { "response": { "response": { "neverError": true } } }
+      },
+      "id": "taaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "name": "Post Google Business",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1180, 400],
+      "notes": "TODO: GOOGLE_BUSINESS_POST_URL (.../localPosts). Besser n8n Google OAuth2 (business.manage) statt GOOGLE_ACCESS_TOKEN."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.linkedin.com/v2/ugcPosts",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "=Bearer {{ $env.LINKEDIN_ACCESS_TOKEN }}" },
+            { "name": "Content-Type", "value": "application/json" },
+            { "name": "X-Restli-Protocol-Version", "value": "2.0.0" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ author: $env.LINKEDIN_AUTHOR_URN, lifecycleState: 'PUBLISHED', specificContent: { 'com.linkedin.ugc.ShareContent': { shareCommentary: { text: $json.content }, shareMediaCategory: 'NONE' } }, visibility: { 'com.linkedin.ugc.MemberNetworkVisibility': 'PUBLIC' } }) }}",
+        "options": { "response": { "response": { "neverError": true } } }
+      },
+      "id": "tbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      "name": "Post LinkedIn",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1180, 520],
+      "notes": "TODO: LINKEDIN_ACCESS_TOKEN + LINKEDIN_AUTHOR_URN. Alternativ n8n LinkedIn-Credential."
+    },
+    {
+      "parameters": { "numberInputs": 5 },
+      "id": "teeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+      "name": "Merge Plattform-Antworten",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [1620, 160],
+      "notes": "Wartet auf Discord, Facebook, Google, LinkedIn, Instagram."
+    },
+    {
+      "parameters": {
+        "jsCode": "const chatId = $('Publish-Payload').first().json.chatId;\nconst lines = ['ResPi: Publish abgeschlossen', ''];\nfor (const item of items) {\n  const src = item.json || {};\n  const id = src.id || src.name || '';\n  if (src.error || src.error_message || src.error_user_msg) {\n    lines.push('• Fehler: ' + JSON.stringify(src).slice(0, 200));\n  } else if (id) {\n    lines.push('• OK id=' + id);\n  } else {\n    lines.push('• OK (z. B. Discord 204)');\n  }\n}\nlines.push('', 'Tipp: Tokens in .env; Instagram braucht /media Bild-URL.');\nreturn [{ json: { chatId, reply: lines.join('\\n') } }];\n"
+      },
+      "id": "tccccccc-cccc-4ccc-8ccc-cccccccccccc",
+      "name": "Ergebnis zusammenfassen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1840, 160]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.telegram.org/bot{{ $env.TELEGRAM_BOT_TOKEN }}/sendMessage",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ chat_id: $json.chatId, text: $json.reply }) }}",
+        "options": {}
+      },
+      "id": "tddddddd-dddd-4ddd-8ddd-dddddddddddd",
+      "name": "Telegram Ergebnis",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2060, 160]
+    }
+  ],
+  "connections": {
+    "Telegram Trigger": {
+      "main": [[{ "node": "Befehl + Draft verarbeiten", "type": "main", "index": 0 }]]
+    },
+    "Befehl + Draft verarbeiten": {
+      "main": [[{ "node": "Publish oder nur antworten?", "type": "main", "index": 0 }]]
+    },
+    "Publish oder nur antworten?": {
+      "main": [
+        [{ "node": "Publish-Payload", "type": "main", "index": 0 }],
+        [{ "node": "Telegram Antwort (Entwurf/Hilfe)", "type": "main", "index": 0 }]
+      ]
+    },
+    "Publish-Payload": {
+      "main": [[
+        { "node": "Post Discord", "type": "main", "index": 0 },
+        { "node": "Post Facebook", "type": "main", "index": 0 },
+        { "node": "Instagram Media Container", "type": "main", "index": 0 },
+        { "node": "Post Google Business", "type": "main", "index": 0 },
+        { "node": "Post LinkedIn", "type": "main", "index": 0 }
+      ]]
+    },
+    "Post Discord": {
+      "main": [[{ "node": "Merge Plattform-Antworten", "type": "main", "index": 0 }]]
+    },
+    "Post Facebook": {
+      "main": [[{ "node": "Merge Plattform-Antworten", "type": "main", "index": 1 }]]
+    },
+    "Post Google Business": {
+      "main": [[{ "node": "Merge Plattform-Antworten", "type": "main", "index": 2 }]]
+    },
+    "Post LinkedIn": {
+      "main": [[{ "node": "Merge Plattform-Antworten", "type": "main", "index": 3 }]]
+    },
+    "Instagram Media Container": {
+      "main": [[{ "node": "Instagram Publish", "type": "main", "index": 0 }]]
+    },
+    "Instagram Publish": {
+      "main": [[{ "node": "Merge Plattform-Antworten", "type": "main", "index": 4 }]]
+    },
+    "Merge Plattform-Antworten": {
+      "main": [[{ "node": "Ergebnis zusammenfassen", "type": "main", "index": 0 }]]
+    },
+    "Ergebnis zusammenfassen": {
+      "main": [[{ "node": "Telegram Ergebnis", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "executionOrder": "v1" },
+  "meta": { "templateCredsSetupCompleted": false }
+}

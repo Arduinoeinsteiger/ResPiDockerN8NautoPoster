@@ -1,6 +1,6 @@
 {
   "id": "googlemaps2social",
-  "name": "Google-Maps-Posts zu Social-Media",
+  "name": "Google-Maps-Posts zu Social (ResPi)",
   "nodes": [
     {
       "parameters": {
@@ -110,7 +110,7 @@
         1120,
         300
       ],
-      "notes": "Echte Nutzung: durch Plattform-Node (X/Facebook/Instagram/LinkedIn) mit OAuth2-Credential ersetzen oder URL/Auth auf die jeweilige API setzen."
+      "notes": "Leitet an SOCIAL_WEBHOOK_URL weiter. Fuer Fan-out auf Discord/FB/IG/Google/LinkedIn: Payload an telegram-editor-publish / auto-post-social angleichen oder Plattform-HTTP-Nodes anhaengen (siehe README)."
     }
   ],
   "connections": {

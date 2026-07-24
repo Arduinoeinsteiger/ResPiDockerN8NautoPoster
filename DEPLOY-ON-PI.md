@@ -1,10 +1,11 @@
-# Deploy auf den Raspberry Pi 4
+# Deploy auf den Raspberry Pi 4 — ResPi Autoposter
 
 Arbeitsauftrag fuer Mensch + **lokalen** Cursor-Agenten (`Local` + `Agent`). Cloud-Agenten erreichen das LAN nicht.
 
 Repo: `https://github.com/Arduinoeinsteiger/ResPiDockerN8NautoPoster` · Branch: `main`
 
-Inhalt des Setups: siehe [`README.md`](README.md) (`docker-compose.yml`, `install-on-pi.sh`, Workflows).
+**Scope:** nur Docker / n8n / Social-Autopost auf dem Pi. **Kein ESP**, keine Firmware, keine
+PlatformIO — siehe [`README.md`](README.md).
 
 ---
 
@@ -29,7 +30,7 @@ Ziel: Pi per SSH erreichbar, darauf nur Docker/n8n — **kein Desktop noetig**.
 ### Zone 2 — Karte in den Pi, Netz
 
 **Wenn** LAN (Ethernet) steckt  
-**dann** ist die eth-IP die **Arbeits-IP** (oft Gigabit; bei VG-Setup z. B. `192.168.1.8`).  
+**dann** ist die eth-IP die **Arbeits-IP** (oft Gigabit; Beispiel: `192.168.1.8`).  
 
 **Wenn** WLAN aus Zone 1 zusaetzlich verbindet  
 **dann** gibt es oft eine zweite IP — mDNS kann die WLAN-IP bevorzugen. SSH-Config trotzdem auf **LAN-IP**.  
@@ -53,11 +54,11 @@ Ziel: Pi per SSH erreichbar, darauf nur Docker/n8n — **kein Desktop noetig**.
 ### Zone 4 — Docker / n8n (Agent oder manuell)
 
 **Wenn** Zone 3 gruen ist  
-**dann:** Repo aktualisieren → `bash install-on-pi.sh` → Discord-Webhook in `.env` → Workflow import/aktivieren → curl-Test.
+**dann:** Repo aktualisieren → `bash install-on-pi.sh` → Tokens in `.env` → Workflows import/aktivieren.
 
 **URLs:** n8n `http://<PI-IP>:5678` · Portainer `https://<PI-IP>:9443`
 
-**Brauchst du:** Discord-Webhook-URL, lokalen Agenten oder SSH-Terminal.
+**Brauchst du:** mindestens Discord-Webhook und/oder Telegram-Bot-Token; lokalen Agenten oder SSH.
 
 ---
 
@@ -67,28 +68,34 @@ Ziel: Pi per SSH erreichbar, darauf nur Docker/n8n — **kein Desktop noetig**.
 - Kein „WLAN eingerichtet“, wenn SSID/PSK nicht **auf dem Pi** (Imager oder `nmcli`) landen.
 - Bei Karten-/Adapter-Mismatch oder Widerspruch („Pi laeuft“ + „Karte im Laptop“) → **Stopp**, nachfragen.
 - Keine Installation vor Zone-3-SSH-Beweis.
+- Keine ESP-/Firmware-Schritte — falsches Repo.
 
 ---
 
 ## Prompt fuer den lokalen Agenten
 
-> Ersetze `<PI-USER>`, `<PI-IP>` und `<DISCORD_WEBHOOK_URL>`. Primär **LAN-IP** (nicht WLAN-IP).
+> Ersetze `<PI-USER>`, `<PI-IP>`, Tokens. Primär **LAN-IP**.
 
 ```
-Ziel: n8n-Autoposting aus https://github.com/Arduinoeinsteiger/ResPiDockerN8NautoPoster (Branch main)
-auf dem Raspberry Pi installieren und Discord live schalten.
+Ziel: ResPi Autoposter (n8n Social) aus
+https://github.com/Arduinoeinsteiger/ResPiDockerN8NautoPoster (Branch main)
+auf dem Raspberry Pi installieren. Kein ESP/Firmware.
 
 Lies zuerst DEPLOY-ON-PI.md (Zonen + Verbote). Kein ISO flashen.
-Pi: <PI-USER>@<PI-IP>   Discord-Webhook: <DISCORD_WEBHOOK_URL>
+Pi: <PI-USER>@<PI-IP>
 
 1. Repo klonen/aktualisieren (main)
 2. SSH: hostname + hostname -I zeigen, auf Bestaetigung warten
 3. Auf dem Pi: cd ResPiDockerN8NautoPoster, bash install-on-pi.sh
-4. DISCORD_WEBHOOK_URL in .env setzen, docker compose up -d
-5. Workflow:
+4. .env setzen: DISCORD_WEBHOOK_URL, TELEGRAM_BOT_TOKEN, TELEGRAM_ALLOWED_CHAT_ID,
+   optional Meta/Google/LinkedIn — dann docker compose up -d
+5. Workflows:
+   docker exec n8n n8n import:workflow --input=/workflows/telegram-editor-publish.json
    docker exec n8n n8n import:workflow --input=/workflows/discord-autopost.json
+   # In n8n: Telegram-Credential am Trigger zuweisen, Active schalten
+   docker exec n8n n8n update:workflow --id telegrameditorpub1 --active=true
    docker exec n8n n8n update:workflow --id discordautopost1 --active=true
-6. Live-Test curl an Discord, Ergebnis zeigen
+6. Test: Discord-curl und/oder Telegram /help → Entwurf → /publish
 7. URLs: http://<PI-IP>:5678 und https://<PI-IP>:9443
 
 Bei Fehlern: Meldung zeigen, fixen, dann weiter.
@@ -103,8 +110,17 @@ git clone https://github.com/Arduinoeinsteiger/ResPiDockerN8NautoPoster.git
 cd ResPiDockerN8NautoPoster
 bash install-on-pi.sh
 
-nano .env   # DISCORD_WEBHOOK_URL=...
+nano .env   # Discord, Telegram, optional Meta/Google/LinkedIn
 docker compose up -d
+
+docker exec n8n n8n import:workflow --input=/workflows/telegram-editor-publish.json
 docker exec n8n n8n import:workflow --input=/workflows/discord-autopost.json
+docker exec n8n n8n import:workflow --input=/workflows/auto-post-social.json
+docker exec n8n n8n import:workflow --input=/workflows/google-maps-to-social.json
+
+# Telegram-Credential in der UI am Trigger zuweisen, dann:
+docker exec n8n n8n update:workflow --id telegrameditorpub1 --active=true
 docker exec n8n n8n update:workflow --id discordautopost1 --active=true
 ```
+
+Telegram-Nutzung: Text senden → optional `/media <url>` → `/publish` (Details: README).

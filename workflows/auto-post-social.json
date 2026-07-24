@@ -1,6 +1,6 @@
 {
   "id": "autopostsocial01",
-  "name": "Auto-Post Soziale Medien",
+  "name": "Auto-Post Multi-Platform (Schedule)",
   "nodes": [
     {
       "parameters": {
@@ -18,10 +18,7 @@
       "name": "Zeitplan (taeglich 09:00)",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
-      "position": [
-        260,
-        300
-      ]
+      "position": [200, 360]
     },
     {
       "parameters": {
@@ -31,7 +28,19 @@
               "id": "22222222-2222-4222-8222-222222222222",
               "name": "content",
               "type": "string",
-              "value": "=Automatischer Post von n8n auf dem Raspberry Pi 4 - {{ $now.toFormat('dd.LL.yyyy HH:mm') }}"
+              "value": "=Automatischer Post von ResPi Autoposter (n8n auf dem Pi) - {{ $now.toFormat('dd.LL.yyyy HH:mm') }}"
+            },
+            {
+              "id": "22222222-2222-4222-8222-222222222223",
+              "name": "media_url",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "id": "22222222-2222-4222-8222-222222222224",
+              "name": "username",
+              "type": "string",
+              "value": "={{ $env.DISCORD_BOT_USERNAME || 'ResPi Autoposter' }}"
             }
           ]
         },
@@ -41,55 +50,126 @@
       "name": "Beitrag zusammenstellen",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [
-        480,
-        300
-      ]
+      "position": [420, 360],
+      "notes": "Zeitgesteuerter Multi-Post. Interaktives Editieren: Workflow telegram-editor-publish.json"
     },
     {
       "parameters": {
         "method": "POST",
-        "url": "={{ $env.SOCIAL_WEBHOOK_URL }}",
+        "url": "={{ $env.DISCORD_WEBHOOK_URL || $env.SOCIAL_WEBHOOK_URL }}",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ content: $json.content, text: $json.content }) }}",
-        "options": {}
+        "jsonBody": "={{ JSON.stringify({ username: $json.username, content: $json.content, text: $json.content }) }}",
+        "options": { "response": { "response": { "neverError": true } } }
       },
-      "id": "44444444-4444-4444-8444-444444444444",
-      "name": "An Social-Media senden",
+      "id": "44444444-4444-4444-8444-444444444441",
+      "name": "Post Discord / Webhook",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [
-        700,
-        300
-      ]
+      "position": [680, 120]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v21.0/{{ $env.META_PAGE_ID }}/feed",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            { "name": "message", "value": "={{ $json.content }}" },
+            { "name": "access_token", "value": "={{ $env.META_PAGE_ACCESS_TOKEN }}" }
+          ]
+        },
+        "options": { "response": { "response": { "neverError": true } } }
+      },
+      "id": "44444444-4444-4444-8444-444444444442",
+      "name": "Post Facebook",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [680, 240],
+      "notes": "TODO: META_PAGE_ID + META_PAGE_ACCESS_TOKEN"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v21.0/{{ $env.INSTAGRAM_BUSINESS_ACCOUNT_ID }}/media",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            { "name": "image_url", "value": "={{ $json.media_url }}" },
+            { "name": "caption", "value": "={{ $json.content }}" },
+            { "name": "access_token", "value": "={{ $env.META_PAGE_ACCESS_TOKEN }}" }
+          ]
+        },
+        "options": { "response": { "response": { "neverError": true } } }
+      },
+      "id": "44444444-4444-4444-8444-444444444443",
+      "name": "Instagram Container (optional media)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [680, 360],
+      "notes": "Ohne media_url schlaegt Instagram fehl — media_url im Set-Node setzen oder Node deaktivieren. Danach media_publish."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.GOOGLE_BUSINESS_POST_URL }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "=Bearer {{ $env.GOOGLE_ACCESS_TOKEN }}" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ languageCode: 'de', summary: $json.content, topicType: 'STANDARD' }) }}",
+        "options": { "response": { "response": { "neverError": true } } }
+      },
+      "id": "44444444-4444-4444-8444-444444444444",
+      "name": "Post Google Business",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [680, 480],
+      "notes": "TODO: GOOGLE_BUSINESS_POST_URL + Token/OAuth"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.linkedin.com/v2/ugcPosts",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "=Bearer {{ $env.LINKEDIN_ACCESS_TOKEN }}" },
+            { "name": "Content-Type", "value": "application/json" },
+            { "name": "X-Restli-Protocol-Version", "value": "2.0.0" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ author: $env.LINKEDIN_AUTHOR_URN, lifecycleState: 'PUBLISHED', specificContent: { 'com.linkedin.ugc.ShareContent': { shareCommentary: { text: $json.content }, shareMediaCategory: 'NONE' } }, visibility: { 'com.linkedin.ugc.MemberNetworkVisibility': 'PUBLIC' } }) }}",
+        "options": { "response": { "response": { "neverError": true } } }
+      },
+      "id": "44444444-4444-4444-8444-444444444445",
+      "name": "Post LinkedIn",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [680, 600],
+      "notes": "TODO: LINKEDIN_ACCESS_TOKEN + LINKEDIN_AUTHOR_URN"
     }
   ],
   "connections": {
     "Zeitplan (taeglich 09:00)": {
-      "main": [
-        [
-          {
-            "node": "Beitrag zusammenstellen",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+      "main": [[{ "node": "Beitrag zusammenstellen", "type": "main", "index": 0 }]]
     },
     "Beitrag zusammenstellen": {
-      "main": [
-        [
-          {
-            "node": "An Social-Media senden",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+      "main": [[
+        { "node": "Post Discord / Webhook", "type": "main", "index": 0 },
+        { "node": "Post Facebook", "type": "main", "index": 0 },
+        { "node": "Instagram Container (optional media)", "type": "main", "index": 0 },
+        { "node": "Post Google Business", "type": "main", "index": 0 },
+        { "node": "Post LinkedIn", "type": "main", "index": 0 }
+      ]]
     }
   },
-  "settings": {
-    "executionOrder": "v1"
-  }
+  "settings": { "executionOrder": "v1" }
 }

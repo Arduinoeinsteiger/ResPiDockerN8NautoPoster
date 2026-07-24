@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 #
-# Ein-Klick-Installer fuer das n8n Auto-Post Setup auf einem Raspberry Pi 4 (oder anderem Linux).
+# Ein-Klick-Installer fuer ResPi Autoposter (n8n Social) auf Raspberry Pi 4.
+# Nur Pi / Docker / n8n — kein ESP, keine Firmware.
 # Ausfuehren DIREKT AUF DEM PI (per SSH / Terminal):
 #
 #   bash install-on-pi.sh
@@ -32,7 +33,6 @@ if ! docker compose version >/dev/null 2>&1; then
 fi
 
 # 2) Projektdateien holen/aktualisieren --------------------------------------
-# Falls das Skript bereits im Projekt-Root liegt, diesen nutzen; sonst klonen.
 if [ -f "docker-compose.yml" ] && [ -d "workflows" ]; then
   PROJECT_DIR="$(pwd)"
   log "Projektdateien im aktuellen Verzeichnis gefunden: $PROJECT_DIR"
@@ -53,7 +53,6 @@ if [ ! -f ".env" ]; then
   log ".env wird aus .env.example erstellt ..."
   cp .env.example .env
 
-  # LAN-IP automatisch ermitteln und eintragen
   PI_IP="$(hostname -I 2>/dev/null | awk '{print $1}')"
   if [ -n "${PI_IP:-}" ]; then
     sed -i "s#^N8N_HOST=.*#N8N_HOST=${PI_IP}#" .env
@@ -61,14 +60,13 @@ if [ ! -f ".env" ]; then
     log "LAN-IP erkannt und eingetragen: ${PI_IP}"
   fi
 
-  # Sicheren Encryption-Key erzeugen (nur wenn openssl vorhanden)
   if command -v openssl >/dev/null 2>&1; then
     KEY="$(openssl rand -hex 24)"
     sed -i "s#^N8N_ENCRYPTION_KEY=.*#N8N_ENCRYPTION_KEY=${KEY}#" .env
     log "Sicherer N8N_ENCRYPTION_KEY generiert."
   fi
 
-  warn "Bitte .env pruefen und Passwoerter setzen (N8N_BASIC_AUTH_PASSWORD, CODE_SERVER_PASSWORD, SOCIAL_WEBHOOK_URL, GOOGLE_POSTS_URL): nano ${PROJECT_DIR}/.env"
+  warn "Bitte .env pruefen (Passwoerter, TELEGRAM_*, DISCORD_*, Meta/Google/LinkedIn): nano ${PROJECT_DIR}/.env"
 else
   log ".env existiert bereits - wird nicht ueberschrieben."
 fi
@@ -83,15 +81,26 @@ PI_IP="${PI_IP:-<PI-IP>}"
 cat <<EOF
 
 ============================================================
- Fertig! Dienste laufen:
+ Fertig! ResPi Autoposter laeuft:
 
    n8n        ->  http://${PI_IP}:5678
    Portainer  ->  https://${PI_IP}:9443   (bzw. http://${PI_IP}:9000)
 
- Optionaler Editor im Browser (nur bei Bedarf):
+ Optionaler Editor im Browser:
    docker compose --profile editor up -d
    code-server ->  http://${PI_IP}:8443
 
- Workflows importieren: siehe README.md
+ Workflows importieren (nach .env-Tokens):
+   docker exec n8n n8n import:workflow --input=/workflows/telegram-editor-publish.json
+   docker exec n8n n8n import:workflow --input=/workflows/discord-autopost.json
+   docker exec n8n n8n import:workflow --input=/workflows/auto-post-social.json
+   docker exec n8n n8n import:workflow --input=/workflows/google-maps-to-social.json
+
+   # Telegram-Credential in der UI am Trigger zuweisen, dann Active:
+   docker exec n8n n8n update:workflow --id telegrameditorpub1 --active=true
+   docker exec n8n n8n update:workflow --id discordautopost1 --active=true
+
+ Telegram: Text senden → optional /media <url> → /publish
+ Details: README.md und DEPLOY-ON-PI.md
 ============================================================
 EOF
