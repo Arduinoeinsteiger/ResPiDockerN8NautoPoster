@@ -28,6 +28,8 @@ services:
       # Einmal fest setzen und NICHT mehr aendern, sonst sind Credentials unlesbar.
       - N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY:-please-change-this-key}
       - N8N_RUNNERS_ENABLED=true
+      # Code-Node: TOTP/Authenticator braucht Node crypto (sonst: Module crypto is disallowed)
+      - NODE_FUNCTION_ALLOW_BUILTIN=crypto
       # Erlaubt den Zugriff auf $env.* in Node-Ausdruecken (fuer SOCIAL_WEBHOOK_URL noetig).
       - N8N_BLOCK_ENV_ACCESS_IN_NODE=false
       # --- Ziel fuer den Auto-Post-Workflow ---
@@ -52,6 +54,14 @@ services:
       - GOOGLE_ACCESS_TOKEN=${GOOGLE_ACCESS_TOKEN:-}
       - LINKEDIN_ACCESS_TOKEN=${LINKEDIN_ACCESS_TOKEN:-}
       - LINKEDIN_AUTHOR_URN=${LINKEDIN_AUTHOR_URN:-}
+    # UI muss DOCTYPE liefern (nicht nur healthz) — sonst "Cannot GET /"-Fenster.
+    # restart: unless-stopped + Host-Watchdog (scripts/n8n-autorestart.sh) heilen Ausfaelle.
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:5678/healthz | grep -q '\"status\":\"ok\"' && wget -qO- http://127.0.0.1:5678/ | head -c 20 | grep -q DOCTYPE"]
+      interval: 15s
+      timeout: 8s
+      retries: 8
+      start_period: 60s
     volumes:
       # Persistente n8n-Daten (Workflows, Credentials, DB) ueberleben Neustarts.
       - n8n_data:/home/node/.n8n

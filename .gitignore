@@ -1,3 +1,4 @@
 # Lokale Konfiguration mit Zugangsdaten - niemals committen
 .env
 docker-compose.override.yml
+logs/

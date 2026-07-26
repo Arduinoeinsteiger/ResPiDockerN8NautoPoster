@@ -75,6 +75,14 @@ fi
 log "n8n und Portainer werden gestartet ..."
 docker compose up -d
 
+# 5) Autorestart-Sequenzen (systemd: Boot-Compose + Watchdog alle 2 Min) ------
+if [ -x "${PROJECT_DIR}/scripts/install-autorestart.sh" ]; then
+  log "Autorestart-Sequenzen werden eingerichtet ..."
+  bash "${PROJECT_DIR}/scripts/install-autorestart.sh" || warn "Autorestart-Setup fehlgeschlagen (spaeter: bash scripts/install-autorestart.sh)"
+else
+  warn "scripts/install-autorestart.sh fehlt — Watchdog nicht installiert."
+fi
+
 PI_IP="$(hostname -I 2>/dev/null | awk '{print $1}')"
 PI_IP="${PI_IP:-<PI-IP>}"
 
@@ -85,6 +93,11 @@ cat <<EOF
 
    n8n        ->  http://${PI_IP}:5678
    Portainer  ->  https://${PI_IP}:9443   (bzw. http://${PI_IP}:9000)
+
+ Autorestart:
+   - nach Boot: docker compose up -d (systemd)
+   - alle 2 Min: Watchdog (UI/health → Restart → Workflow heilen)
+   - Log: ${PROJECT_DIR}/logs/watchdog.log
 
  Optionaler Editor im Browser:
    docker compose --profile editor up -d
