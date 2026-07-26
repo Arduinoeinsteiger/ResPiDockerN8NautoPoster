@@ -1,0 +1,17 @@
+# Abschluss-Bugreport ResPiDockerN8NautoPoster (2026-07-26)
+
+## Tests
+- Pi interne Checks: 7 Runden × 19 Checks = 133 PASS / 0 FAIL
+- Laptop→LAN: 7× n8n:5678, portainer:9000, portainer:9443 = alle HTTP 200
+- Dienste: docker, n8n, portainer, telegram bot, watchdogs, systemd
+
+## Bugs gefunden
+Keine blockierenden Bugs in den 7×7-Läufen.
+
+## Bekannte Hinweise (kein Fail)
+- Watchdog kann bei kurzen Curl-Wacklern "docker healthy aber curl wackelig" loggen → bewusst kein Restart
+- Discord-Webhook in .env ggf. noch Platzhalter XXXX/YYYY (Runtime-Config, nicht Repo)
+- Git push braucht GitHub-Auth (SSH-Key nicht hinterlegt / gh nicht eingeloggt)
+
+## Fixes in diesem Stand
+- Autorestart Docker+n8n (scripts/*, systemd, live-restore, healthcheck)
