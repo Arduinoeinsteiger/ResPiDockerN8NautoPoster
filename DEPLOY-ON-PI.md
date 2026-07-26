@@ -30,7 +30,7 @@ Ziel: Pi per SSH erreichbar, darauf nur Docker/n8n — **kein Desktop noetig**.
 ### Zone 2 — Karte in den Pi, Netz
 
 **Wenn** LAN (Ethernet) steckt  
-**dann** ist die eth-IP die **Arbeits-IP** (oft Gigabit; Beispiel: `192.168.1.8`).  
+**dann** ist die eth-IP die **Arbeits-IP** (oft Gigabit; aktuelles Beispiel: `192.168.1.232`).  
 
 **Wenn** WLAN aus Zone 1 zusaetzlich verbindet  
 **dann** gibt es oft eine zweite IP — mDNS kann die WLAN-IP bevorzugen. SSH-Config trotzdem auf **LAN-IP**.  
@@ -124,3 +124,23 @@ docker exec n8n n8n update:workflow --id discordautopost1 --active=true
 ```
 
 Telegram-Nutzung: Text senden → optional `/media <url>` → `/publish` (Details: README).
+
+---
+
+## Autorestart (Zone 4+)
+
+`install-on-pi.sh` richtet mit ein:
+
+- Docker `Restart=always` + `live-restore`
+- Container `unless-stopped`
+- systemd: `respi-n8n-compose.service` (Boot), `respi-n8n-watchdog.timer` (alle 2 Min.)
+- Scripts: `scripts/docker-autorestart.sh`, `scripts/n8n-autorestart.sh`
+
+Nur Watchdog nachziehen:
+
+```bash
+cd ~/ResPiDockerN8NautoPoster
+bash scripts/install-autorestart.sh
+```
+
+Log: `logs/watchdog.log` · Teststand: [`BUGREPORT-final.txt`](BUGREPORT-final.txt)

@@ -4,14 +4,19 @@
 - Pi interne Checks: 7 Runden × 19 Checks = 133 PASS / 0 FAIL
 - Laptop→LAN: 7× n8n:5678, portainer:9000, portainer:9443 = alle HTTP 200
 - Dienste: docker, n8n, portainer, telegram bot, watchdogs, systemd
+- Live-Beispiel-IP: `192.168.1.232` (Hostname kann `raspberrypi` sein)
 
 ## Bugs gefunden
 Keine blockierenden Bugs in den 7×7-Läufen.
 
 ## Bekannte Hinweise (kein Fail)
 - Watchdog kann bei kurzen Curl-Wacklern "docker healthy aber curl wackelig" loggen → bewusst kein Restart
-- Discord-Webhook in .env ggf. noch Platzhalter XXXX/YYYY (Runtime-Config, nicht Repo)
-- Git push braucht GitHub-Auth (SSH-Key nicht hinterlegt / gh nicht eingeloggt)
+- Discord-Webhook in `.env` ggf. noch Platzhalter (Runtime auf dem Pi, nicht im Repo)
+- n8n kann direkt nach Restart kurz „Cannot GET /“ zeigen → 30–60 s warten, Hard-Refresh
 
 ## Fixes in diesem Stand
-- Autorestart Docker+n8n (scripts/*, systemd, live-restore, healthcheck)
+- Autorestart Docker+n8n (`scripts/*`, systemd, live-restore, healthcheck)
+- README / DEPLOY-ON-PI auf aktuellen Stand (Autorestart, Tests, IP-Beispiel)
+
+## Git
+- Branch `main` · Account `Arduinoeinsteiger` · Push nach Docs-Update

@@ -100,7 +100,8 @@ cd ResPiDockerN8NautoPoster
 bash install-on-pi.sh
 ```
 
-Das Skript installiert Docker (falls nötig) und startet **n8n** + **Portainer**.
+Das Skript installiert Docker (falls nötig), startet **n8n** + **Portainer** und richtet
+**Autorestart** ein (nach Stromausfall / Absturz wieder hoch, Watchdog alle 2 Minuten).
 
 Danach in der Datei `.env` mindestens eintragen (jemand IT-Affines kann helfen):
 
@@ -116,15 +117,19 @@ docker compose up -d
 
 ### Schritt D — Im Browser öffnen
 
-Ersetze `DEINE-PI-IP` durch die echte Adresse:
+Ersetze `DEINE-PI-IP` durch die echte Adresse (Beispiel-Setup: `192.168.1.232`):
 
 | Dienst | Adresse | Wofür |
 |--------|---------|--------|
-| **n8n** | `http://DEINE-PI-IP:5678` | Automatisierung / Anmeldung bei Facebook & Co. |
+| **n8n** | `http://DEINE-PI-IP:5678` | Workflows, Status |
 | **Portainer** | `https://DEINE-PI-IP:9443` | Container anschauen (Docker-Übersicht) |
+| **Portainer (http)** | `http://DEINE-PI-IP:9000` | Alternative ohne HTTPS-Warnung |
 
 Beim ersten Portainer-Besuch ein Admin-Passwort setzen.  
 Beim Zertifikat-Hinweis im Browser: **Erweitert → trotzdem öffnen** (normal im Heimnetz).
+
+> Nach einem Neustart kann n8n kurz **„Cannot GET /“** zeigen — **30–60 Sekunden warten**,
+> dann Seite neu laden (`Strg+Shift+R`). Der Watchdog heilt hängende Zustände automatisch.
 
 ### Schritt E — Telegram-Bot starten
 
@@ -228,26 +233,69 @@ Stimmt der Name? Dann ist es der richtige.
 - Du schreibst dem **richtigen** Bot? (`/start`)  
 - Chat-ID muss freigeschaltet sein — sonst kommt „Zugriff verweigert“.
 
-### n8n öffnet nicht
+### n8n öffnet nicht / „Cannot GET /“
 
-- `http://DEINE-PI-IP:5678` (http, nicht https)  
-- Am Pi: `docker compose logs -f n8n`
+- `http://DEINE-PI-IP:5678` (**http**, nicht https)  
+- 30–60 Sekunden nach Boot/Restart warten, dann Hard-Refresh  
+- Am Pi: `docker compose ps` und `docker compose logs -f n8n`  
+- Watchdog-Log: `tail -50 ~/ResPiDockerN8NautoPoster/logs/watchdog.log`
+
+### Bot / n8n stirbt nach Stromausfall
+
+Sollte von allein wieder kommen:
+
+1. Docker startet mit dem Pi (`Restart=always`, `live-restore`)  
+2. Compose-Stack nach Boot (`respi-n8n-compose.service`)  
+3. Alle 2 Min. Watchdog (`scripts/n8n-autorestart.sh` + `docker-autorestart.sh`)
+
+Manuell nachinstallieren:
+
+```bash
+cd ~/ResPiDockerN8NautoPoster
+bash scripts/install-autorestart.sh
+```
 
 ---
 
-## 8. Mehr Technik
+## 8. Autorestart & Checks (Technik kurz)
+
+| Mechanismus | Was |
+|-------------|-----|
+| Docker | `Restart=always`, `live-restore=true` |
+| Container | `restart: unless-stopped` (n8n, Portainer) |
+| Healthcheck | n8n: `healthz` **und** UI liefert HTML |
+| systemd | Compose nach Boot + Watchdog-Timer alle 2 Min. |
+| Scripts | `scripts/docker-autorestart.sh`, `scripts/n8n-autorestart.sh` |
+
+**Stand geprüft (2026-07-26):** 7× alle Dienste — Docker, n8n (UI/API/Workflow/crypto),
+Portainer, Telegram-Bot, Watchdogs — **133 PASS / 0 FAIL**; vom Laptop 7× LAN-URLs HTTP 200.
+Details: [`BUGREPORT-final.txt`](BUGREPORT-final.txt).
+
+Schnellcheck am Pi:
+
+```bash
+docker compose ps
+curl -sS http://127.0.0.1:5678/healthz
+systemctl is-active docker respi-n8n-watchdog.timer
+```
+
+---
+
+## 9. Mehr Technik
 
 | Datei | Für wen |
 |-------|---------|
 | [`DEPLOY-ON-PI.md`](DEPLOY-ON-PI.md) | IT / Agent: Zonen, SSH-Beweis, Import-Befehle |
-| `install-on-pi.sh` | Ein-Klick-Setup auf dem Pi |
-| `docker-compose.yml` | n8n + Portainer |
+| [`BUGREPORT-final.txt`](BUGREPORT-final.txt) | Letzter Test-/Bugreport |
+| `install-on-pi.sh` | Ein-Klick-Setup auf dem Pi (+ Autorestart) |
+| `scripts/install-autorestart.sh` | Nur Autorestart nachziehen |
+| `docker-compose.yml` | n8n + Portainer + Healthcheck |
 | `.env.example` | Alle Platzhalter für Tokens |
-| `workflows/` | Fertige n8n-Abläufe (Telegram, Zeitplan, Discord, …) |
+| `workflows/` | Fertige n8n-Abläufe (Telegram-Editor, Zeitplan, Discord, …) |
 
-**URLs nach dem Start**
+**URLs nach dem Start** (Beispiel-IP `192.168.1.232`)
 
-- n8n → `http://<PI-IP>:5678`  
-- Portainer → `https://<PI-IP>:9443`
+- n8n → `http://192.168.1.232:5678`  
+- Portainer → `https://192.168.1.232:9443` bzw. `http://192.168.1.232:9000`
 
 Viel Erfolg — und viel Spaß beim Posten vom Sofa aus. 🚀
