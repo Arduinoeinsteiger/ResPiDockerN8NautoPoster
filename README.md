@@ -7,7 +7,8 @@ Ein **Raspberry Pi** im Heimnetz erledigt den Rest und postet auf Discord, Faceb
 Du brauchst **keinen Desktop** auf dem Pi.  
 Alles läuft im Hintergrund in **Docker** (wie kleine Programme in Boxen).
 
-> 🔧 Technische Details (SSH-Zonen, Agent-Prompts): [`DEPLOY-ON-PI.md`](DEPLOY-ON-PI.md)
+> 🔧 Technische Details (SSH-Zonen, Agent-Prompts): [`DEPLOY-ON-PI.md`](DEPLOY-ON-PI.md)  
+> 🤖 Anleitung für Cursor-Agenten: [`README-AGENT.md`](README-AGENT.md)
 
 ---
 
@@ -286,9 +287,11 @@ systemctl is-active docker respi-n8n-watchdog.timer
 | Datei | Für wen |
 |-------|---------|
 | [`DEPLOY-ON-PI.md`](DEPLOY-ON-PI.md) | IT / Agent: Zonen, SSH-Beweis, Import-Befehle |
+| [`README-AGENT.md`](README-AGENT.md) | Cursor-Agent: Ist-Zustand, Verbote, Befehle, Stolpersteine |
 | [`BUGREPORT-final.txt`](BUGREPORT-final.txt) | Letzter Test-/Bugreport |
 | `install-on-pi.sh` | Ein-Klick-Setup auf dem Pi (+ Autorestart) |
 | `scripts/install-autorestart.sh` | Nur Autorestart nachziehen |
+| `scripts/backup-pi-image.sh` | SD-Image-Backup vom laufenden Pi → Laptop |
 | `docker-compose.yml` | n8n + Portainer + Healthcheck |
 | `.env.example` | Alle Platzhalter für Tokens |
 | `workflows/` | Fertige n8n-Abläufe (Telegram-Editor, Zeitplan, Discord, …) |
