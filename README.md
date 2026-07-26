@@ -159,21 +159,23 @@ Das machst du **einmal**. Danach nur noch posten.
 3. Die Webhook-URL als nächste Nachricht **einfügen und senden**.  
 4. Fertig. (Dauerhaft auch in `.env` als `DISCORD_WEBHOOK_URL` möglich.)
 
-### 📘📸🗺️💼 Facebook, Instagram, Google, LinkedIn — einmal in n8n anmelden
+### 📘📸🗺️💼 Facebook, Instagram, Google, LinkedIn — Tokens im Bot einfügen
 
-Diese Dienste brauchen eine **Anmeldung im Browser** (kein einfacher Link wie Discord):
+Kein n8n-Link nötig. Im Bot: 🔗 **Verbinden** → Plattform wählen → Secrets **Schritt für Schritt** in den Chat senden.
 
-1. Öffne n8n: `http://DEINE-PI-IP:5678`  
-2. Gehe zu **Credentials** (Zugangsdaten).  
-3. Lege die Anmeldung für die gewünschte Plattform an (oder trage Tokens in `.env` ein — siehe `.env.example`).  
-4. Im Bot: 🔗 **Verbinden** zeigt dir den Hinweis mit der n8n-Adresse.
+| Plattform | Was du einfügst |
+|-----------|-----------------|
+| Discord | Webhook-URL |
+| Facebook / Instagram | `META_PAGE_ID`, Token, optional Instagram-ID |
+| Google Business | Post-URL + `GOOGLE_ACCESS_TOKEN` |
+| LinkedIn | Access-Token + Author-URN |
 
-| Plattform | Typische Art |
-|-----------|----------------|
-| Discord | Webhook-URL **einfügen** |
-| Facebook / Instagram | einmal in n8n / Meta einrichten |
-| Google Business | einmal in n8n anmelden |
-| LinkedIn | einmal in n8n anmelden |
+### 🔐 Google Authenticator (Publish-Freigabe)
+
+Nach Google-Verbinden zeigt der Bot einen **manuellen Schlüssel** für die App „Google Authenticator“ (kein n8n-Link).  
+Dieser 6-stellige Code bestätigt nur **🚀 Jetzt posten** — er ist kein Google-Login.
+
+Optional dauerhaft auch in `.env` (siehe `.env.example`) und `docker compose up -d`.
 
 > 📸 **Instagram:** braucht eine **öffentliche Bild-Adresse** (URL). Reiner Text reicht dort nicht.
 
@@ -186,7 +188,8 @@ Diese Dienste brauchen eine **Anmeldung im Browser** (kein einfacher Link wie Di
 3. Optional ⚙️ **Optionen** (Titel, 🖼️ Bild-URL, Uhrzeit).  
 4. 👀 **Vorschau** prüfen.  
 5. 📢 **Veröffentlichen** → 🚀 **Jetzt posten**.  
-6. Der Bot meldet kurz, was geklappt hat.
+6. Bei eingerichtetem Authenticator: **6-stelligen Code** aus der App senden.  
+7. Der Bot meldet kurz, was geklappt hat.
 
 ```
 ✍️ Text  →  📡 Plattformen  →  ⚙️ Optionen  →  📢 / 🚀 Posten
