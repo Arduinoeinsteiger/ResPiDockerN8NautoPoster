@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 420" width="920" height="420" role="img" aria-labelledby="title desc">
+  <title id="title">Aufbau: Laptop, Raspberry Pi und Telegram</title>
+  <desc id="desc">Du tippst auf dem Handy in Telegram. Der Raspberry Pi macht die Arbeit. Der Laptop ist nur zum Einrichten da.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <path d="M0,0 L10,4 L0,8 Z" fill="#334155"/>
+    </marker>
+    <filter id="shadow" x="-4%" y="-4%" width="108%" height="112%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+  <rect width="920" height="420" fill="#f8fafc"/>
+
+  <!-- Laptop -->
+  <g filter="url(#shadow)">
+    <rect x="40" y="80" width="220" height="200" rx="16" fill="#fff" stroke="#94a3b8" stroke-width="2"/>
+    <rect x="60" y="100" width="180" height="110" rx="8" fill="#e2e8f0"/>
+    <text x="150" y="155" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="28">=ª</text>
+    <text x="150" y="185" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#475569">Bildschirm</text>
+    <text x="150" y="250" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="700" fill="#0f172a">Dein Laptop</text>
+    <text x="150" y="275" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#64748b">nur zum Einrichten</text>
+  </g>
+
+  <!-- Pi -->
+  <g filter="url(#shadow)">
+    <rect x="350" y="60" width="240" height="240" rx="16" fill="#fff" stroke="#16a34a" stroke-width="3"/>
+    <rect x="370" y="80" width="200" height="120" rx="8" fill="#dcfce7"/>
+    <text x="470" y="140" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="36"><S</text>
+    <text x="470" y="175" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#166534">Docker ∑ n8n ∑ Portainer</text>
+    <text x="470" y="230" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="700" fill="#0f172a">Raspberry Pi</text>
+    <text x="470" y="255" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#64748b">l‰uft immer im Heimnetz</text>
+    <text x="470" y="278" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#16a34a">ê hier passiert das Posten</text>
+  </g>
+
+  <!-- Phone / Telegram -->
+  <g filter="url(#shadow)">
+    <rect x="660" y="80" width="220" height="200" rx="16" fill="#fff" stroke="#0ea5e9" stroke-width="2"/>
+    <rect x="690" y="100" width="160" height="110" rx="20" fill="#e0f2fe"/>
+    <text x="770" y="155" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="28">=Ò</text>
+    <text x="770" y="185" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#0369a1">Telegram-Bot</text>
+    <text x="770" y="250" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="700" fill="#0f172a">Dein Handy</text>
+    <text x="770" y="275" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#64748b">Text tippen &amp; Buttons</text>
+  </g>
+
+  <!-- Arrows -->
+  <line x1="260" y1="180" x2="340" y2="180" stroke="#334155" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <text x="300" y="168" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#475569">SSH / Browser</text>
+
+  <line x1="590" y1="180" x2="650" y2="180" stroke="#334155" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <line x1="650" y1="200" x2="590" y2="200" stroke="#334155" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <text x="620" y="168" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#475569">Nachrichten</text>
+
+  <!-- Social platforms strip -->
+  <rect x="120" y="340" width="680" height="56" rx="12" fill="#fff" stroke="#cbd5e1" stroke-width="2"/>
+  <text x="460" y="375" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="15" fill="#0f172a">
+    =¨ Discord ∑ =ÿ Facebook ∑ =¯ Instagram ∑ =˙ Google ∑ =º LinkedIn
+  </text>
+  <line x1="470" y1="300" x2="470" y2="338" stroke="#334155" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <text x="490" y="325" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#475569">Posten</text>
+</svg>

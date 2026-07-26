@@ -1,40 +1,98 @@
-# ResPi Autoposter — n8n Social auf Raspberry Pi (Docker)
+# ResPi Autoposter 🍓
 
-**Nur** Raspberry Pi + Docker + [n8n](https://n8n.io/) fuer Social-Autoposting.
-**Kein ESP**, keine PlatformIO-Firmware, keine Hardware-Kopplung — dieses Repo ist
-ausschliesslich der Pi-/n8n-Stack.
+**Social Media posten — vom Handy aus.**  
+Ein Telegram-Bot nimmt deinen Text entgegen.  
+Ein **Raspberry Pi** im Heimnetz erledigt den Rest und postet auf Discord, Facebook, Instagram, Google Business und LinkedIn.
 
-Importierbare Workflows posten zeitgesteuert oder per **Telegram-Bot** (Entwurf
-bearbeiten → `/publish`) parallel nach:
+Du brauchst **keinen Desktop** auf dem Pi.  
+Alles läuft im Hintergrund in **Docker** (wie kleine Programme in Boxen).
 
-| Plattform | Mechanismus |
-|-----------|-------------|
-| Discord | Incoming Webhook |
-| Facebook | Meta Graph API (`/{page-id}/feed`) |
-| Instagram | Meta Graph API (Media-Container + `media_publish`; braucht Bild-URL) |
-| Google Business / Maps | Business Profile `localPosts` |
-| LinkedIn | UGC Posts API (`/v2/ugcPosts`) |
+> 🔧 Technische Details (SSH-Zonen, Agent-Prompts): [`DEPLOY-ON-PI.md`](DEPLOY-ON-PI.md)
 
-## Inhalt
+---
 
-| Datei | Zweck |
-|-------|--------|
-| `docker-compose.yml` | n8n + Portainer (+ optional code-server) |
-| `.env.example` | Alle Platzhalter (Telegram, Meta, Google, LinkedIn, Discord) |
-| `workflows/telegram-editor-publish.json` | **Hauptweg:** Telegram-Editor + Publish auf alle APIs |
-| `workflows/auto-post-social.json` | Zeitgesteuerter Multi-Platform-Post |
-| `workflows/discord-autopost.json` | Nur Discord (einfacher Einstieg) |
-| `workflows/google-maps-to-social.json` | Google-Posts lesen → an Webhook/Social weiterleiten |
-| `DEPLOY-ON-PI.md` | Zone-Denkdurchgang (SSH vor Docker) |
-| `install-on-pi.sh` | Ein-Klick-Installer auf dem Pi |
+## 1. Was ist das?
 
-## Voraussetzungen
+Kurz gesagt:
 
-- **Raspberry Pi OS Lite 64-bit** (ARM64), SSH erreichbar
-- Details: [`DEPLOY-ON-PI.md`](DEPLOY-ON-PI.md) (Zone 1–3 vor Zone 4)
-- Docker + Compose: kommt mit `install-on-pi.sh`, sonst `curl -fsSL https://get.docker.com | sh`
+1. Du schreibst in **Telegram** an deinen Bot.
+2. Du tippst auf Buttons mit Emojis (📢 Plattformen, ⚙️ Optionen, …).
+3. Der **Raspberry Pi** schickt den Beitrag an die gewählten Netzwerke.
 
-## Schnellstart
+```
+Handy (Telegram)  →  Raspberry Pi (n8n)  →  Discord / FB / IG / Google / LinkedIn
+```
+
+![Aufbau: Laptop, Pi und Telegram](docs/images/architecture.svg)
+
+| Gerät | Rolle |
+|--------|--------|
+| 📱 Handy | Tippen, Buttons, Vorschau |
+| 🍓 Raspberry Pi | Arbeitet rund um die Uhr im WLAN/LAN |
+| 💻 Laptop | Nur zum **Einrichten** (SSH, Browser) |
+
+---
+
+## 2. Was du brauchst
+
+- **Raspberry Pi** (z. B. Pi 4) mit Strom und **Netzwerkkabel** (empfohlen) oder WLAN  
+- **MicroSD-Karte** (~32–64 GB)  
+- **Heimnetz** (gleicher Router wie dein Laptop)  
+- **Telegram**-Account  
+- Accounts für die Plattformen, die du nutzen willst (mindestens Discord ist am einfachsten)  
+- Laptop mit Browser (zum ersten Setup)
+
+---
+
+## 3. Big Picture
+
+```mermaid
+flowchart LR
+  A[📱 Du in Telegram] -->|Text + Buttons| B[🍓 Raspberry Pi]
+  B --> C[💬 Discord]
+  B --> D[📘 Facebook]
+  B --> E[📸 Instagram]
+  B --> F[🗺️ Google]
+  B --> G[💼 LinkedIn]
+  H[💻 Laptop] -.->|einmal einrichten| B
+```
+
+Oder als Bild:
+
+![Bot-Ablauf in 4 Schritten](docs/images/bot-flow.svg)
+
+---
+
+## 4. Schritt für Schritt
+
+### Schritt A — System auf die Karte brennen
+
+1. Lade den **Raspberry Pi Imager** auf deinen Laptop.  
+2. Wähle **Raspberry Pi OS Lite (64-bit)** — *ohne* Desktop reicht.  
+3. **Vor dem Schreiben** die Einstellungen öffnen:
+   - Hostname (z. B. `respi`)
+   - Benutzer + Passwort
+   - **SSH einschalten**
+   - optional WLAN (SSID + Passwort)
+4. Karte schreiben, in den Pi stecken, Strom an, Netzwerkkabel stecken.
+
+> Ausführlicher: Zone 1–3 in [`DEPLOY-ON-PI.md`](DEPLOY-ON-PI.md).
+
+### Schritt B — Verbindung vom Laptop (SSH)
+
+1. Finde die **IP-Adresse** des Pi (Router-Liste oder `hostname -I` am Pi).  
+   Beispiel: `192.168.1.232` — **nicht** eine andere Zahl von einem zweiten Pi (z. B. `.6`).
+2. Am Laptop im Terminal:
+
+```bash
+ssh DEIN-USER@192.168.1.232
+```
+
+3. Wenn Hostname und IP stimmen: weiter. Sonst falschen Pi erwischt → IP prüfen.
+
+### Schritt C — Installieren
+
+Auf dem Pi:
 
 ```bash
 git clone https://github.com/Arduinoeinsteiger/ResPiDockerN8NautoPoster.git
@@ -42,159 +100,151 @@ cd ResPiDockerN8NautoPoster
 bash install-on-pi.sh
 ```
 
-Danach `.env` ergaenzen (Tokens, Webhooks), `docker compose up -d`, Workflows importieren.
+Das Skript installiert Docker (falls nötig) und startet **n8n** + **Portainer**.
 
-## Manuell
+Danach in der Datei `.env` mindestens eintragen (jemand IT-Affines kann helfen):
+
+- Telegram-Bot-Token  
+- deine Telegram-Chat-ID  
+- optional Discord-Webhook und andere Tokens  
+
+Dann Container neu starten:
 
 ```bash
-cd ResPiDockerN8NautoPoster
-cp .env.example .env
-nano .env          # siehe Abschnitte unten
 docker compose up -d
-# UI: http://<PI-IP>:5678
 ```
 
-Wichtige `.env`-Felder: `N8N_BASIC_AUTH_*`, `N8N_HOST` / `WEBHOOK_URL`, `N8N_ENCRYPTION_KEY`
-(`openssl rand -hex 24`, danach nie aendern), Plattform-Tokens aus `.env.example`.
+### Schritt D — Im Browser öffnen
 
-## Workflows — Ueberblick
+Ersetze `DEINE-PI-IP` durch die echte Adresse:
+
+| Dienst | Adresse | Wofür |
+|--------|---------|--------|
+| **n8n** | `http://DEINE-PI-IP:5678` | Automatisierung / Anmeldung bei Facebook & Co. |
+| **Portainer** | `https://DEINE-PI-IP:9443` | Container anschauen (Docker-Übersicht) |
+
+Beim ersten Portainer-Besuch ein Admin-Passwort setzen.  
+Beim Zertifikat-Hinweis im Browser: **Erweitert → trotzdem öffnen** (normal im Heimnetz).
+
+### Schritt E — Telegram-Bot starten
+
+1. Bot bei [@BotFather](https://t.me/BotFather) anlegen → Token notieren.  
+2. Token in `.env` als `TELEGRAM_BOT_TOKEN`.  
+3. Deine Chat-ID ermitteln (z. B. [@userinfobot](https://t.me/userinfobot)) → `TELEGRAM_ALLOWED_CHAT_ID`.  
+4. Workflow in n8n importieren und **aktivieren** (siehe Installer-Ausgabe oder `DEPLOY-ON-PI.md`).  
+5. Im Chat mit dem Bot: **`/start`** oder **`/help`**.
+
+### Buttons mit Emojis
+
+| Button | Bedeutung |
+|--------|-----------|
+| 📢 **Veröffentlichen** | Bereit zum Posten → dann 🚀 **Jetzt posten** |
+| 👀 **Vorschau** | Zeigt Text, Titel, Bild, Plattformen |
+| ❌ **Abbrechen** | Entwurf wegwerfen |
+| ⚙️ **Optionen** | Titel, Bild-Link, Sofort oder Uhrzeit |
+| 📡 **Plattformen** | Discord / FB / IG / Google / LinkedIn an/aus |
+| 🔗 **Verbinden** | Plattformen **einmal** einrichten |
+| ❓ **Hilfe** | Kurzanleitung |
+
+---
+
+## 5. Plattformen einmal verbinden
+
+Das machst du **einmal**. Danach nur noch posten.
+
+### 💬 Discord — Link einfügen (einfach)
+
+1. Im Discord-Server: Kanal → Integrationen → **Webhook** → URL kopieren.  
+2. Im Bot: 🔗 **Verbinden** → 💬 **Discord Webhook**.  
+3. Die Webhook-URL als nächste Nachricht **einfügen und senden**.  
+4. Fertig. (Dauerhaft auch in `.env` als `DISCORD_WEBHOOK_URL` möglich.)
+
+### 📘📸🗺️💼 Facebook, Instagram, Google, LinkedIn — einmal in n8n anmelden
+
+Diese Dienste brauchen eine **Anmeldung im Browser** (kein einfacher Link wie Discord):
+
+1. Öffne n8n: `http://DEINE-PI-IP:5678`  
+2. Gehe zu **Credentials** (Zugangsdaten).  
+3. Lege die Anmeldung für die gewünschte Plattform an (oder trage Tokens in `.env` ein — siehe `.env.example`).  
+4. Im Bot: 🔗 **Verbinden** zeigt dir den Hinweis mit der n8n-Adresse.
+
+| Plattform | Typische Art |
+|-----------|----------------|
+| Discord | Webhook-URL **einfügen** |
+| Facebook / Instagram | einmal in n8n / Meta einrichten |
+| Google Business | einmal in n8n anmelden |
+| LinkedIn | einmal in n8n anmelden |
+
+> 📸 **Instagram:** braucht eine **öffentliche Bild-Adresse** (URL). Reiner Text reicht dort nicht.
+
+---
+
+## 6. So machst du einen Beitrag
+
+1. **Text** an den Bot senden → Entwurf ist da.  
+2. 📡 **Plattformen** → gewünschte Netze antippen.  
+3. Optional ⚙️ **Optionen** (Titel, 🖼️ Bild-URL, Uhrzeit).  
+4. 👀 **Vorschau** prüfen.  
+5. 📢 **Veröffentlichen** → 🚀 **Jetzt posten**.  
+6. Der Bot meldet kurz, was geklappt hat.
 
 ```
-telegram-editor-publish   ← interaktiv: Text/Media in Telegram, /publish → alle APIs
-auto-post-social          ← Schedule 09:00 → Fan-out Discord/FB/IG/Google/LinkedIn
-discord-autopost          ← Schedule → nur Discord (ohne OAuth)
-google-maps-to-social     ← Google localPosts lesen → SOCIAL_WEBHOOK_URL
+✍️ Text  →  📡 Plattformen  →  ⚙️ Optionen  →  📢 / 🚀 Posten
 ```
 
-### Workflow 1 (empfohlen): Telegram Editor + Publish
+![Bot-Ablauf](docs/images/bot-flow.svg)
 
-Datei: `workflows/telegram-editor-publish.json`  
-Name in n8n: **Telegram Editor + Multi-Platform Publish** · ID: `telegrameditorpub1`
+---
 
-**Einrichten**
+## 7. Wenn etwas nicht klappt
 
-1. Bot bei [@BotFather](https://t.me/BotFather) anlegen → Token in `.env` als
-   `TELEGRAM_BOT_TOKEN`.
-2. Eigene Chat-ID ermitteln (z. B. [@userinfobot](https://t.me/userinfobot)) →
-   `TELEGRAM_ALLOWED_CHAT_ID`.
-3. `docker compose up -d` (damit Env im Container ankommt).
-4. In n8n: **Credentials → Telegram API** mit demselben Bot-Token anlegen.
-5. Workflow importieren und am Node **Telegram Trigger** das Credential zuweisen.
-6. Workflow **Active** schalten.
-7. Plattform-Tokens in `.env` setzen (siehe unten). Ohne Token schlagen die
-   jeweiligen HTTP-Nodes fehl (mit `neverError` — Ergebnis kommt als Telegram-Status).
+### Portainer lädt ewig / Timeout
 
-**Bedienung im Chat mit dem Bot**
+- Richtige **IP**? Gleicher WLAN/LAN wie der Laptop?  
+- Adresse mit **https** und Port **9443**: `https://DEINE-PI-IP:9443`  
+- Zertifikat-Warnung bestätigen.  
+- Am Pi prüfen: `docker compose ps` — läuft Portainer?
 
-Nach dem Entwurf antwortet der Bot mit **Emoji-Inline-Buttons** (Callback Queries),
-z. B. 📢 Veröffentlichen · 👀 Vorschau · ❌ Abbrechen · 📡 Plattformen · 🔗 Verbinden:
+### Falsche IP (z. B. endet auf `.6`)
 
-| Button / Befehl | Wirkung |
-|-----------------|--------|
-| Text senden | Entwurf speichern + Hauptmenü |
-| **Veröffentlichen** → **Jetzt posten** | Fan-out nur auf gewählte Plattformen |
-| **Vorschau** / `/show` | Titel, Text, Media, Plattformen, Timing |
-| **Optionen** | Titel, Media-URL, Text/Body, Sofort vs. Zeit planen |
-| **Plattformen** | Discord / FB / IG / Google / LinkedIn einzeln umschalten |
-| **Verbinden** / `/connect` | Einmaliges Credential-Setup |
-| **Abbrechen** / `/cancel` | Entwurf verwerfen |
-| `/media`, `/title`, `/webhook` | Direkt setzen |
-
-**Verbinden (einmalig)**
-
-- **Discord:** Button → Webhook-URL als nächste Nachricht (oder `/webhook <url>`). Wird in Workflow-Static-Data gespeichert; für Dauerhaftigkeit auch `DISCORD_WEBHOOK_URL` in `.env`.
-- **Facebook / Instagram / Google / LinkedIn:** kein OAuth in Telegram — Bot verweist auf n8n Credentials unter `http://192.168.1.232:5678` bzw. Tokens in `.env` (siehe unten).
-
-**Publish-Optionen:** Timing *jetzt* oder Datum `YYYY-MM-DD HH:MM` (wird vom Poller ~10s ausgeführt). Content = optionaler Titel + Text; Instagram braucht Media-URL.
-
-Fan-out nur für aktivierte Plattformen (deaktivierte = „übersprungen“). Antwort mit Kurzstatus im Chat.
-
-**Import (CLI)**
+Im Heimnetz gibt es oft **mehrere** Pis oder Geräte.  
+`.6` kann ein **anderer** Pi sein.  
+Immer prüfen:
 
 ```bash
-docker exec n8n n8n import:workflow --input=/workflows/telegram-editor-publish.json
-docker exec n8n n8n update:workflow --id telegrameditorpub1 --active=true
+ssh DEIN-USER@VERMUTETE-IP 'hostname; hostname -I'
 ```
 
-### Workflow 2: Auto-Post Multi-Platform (Schedule)
+Stimmt der Name? Dann ist es der richtige.
 
-Datei: `workflows/auto-post-social.json`  
-Zeitplan taeglich 09:00, gleicher API-Fan-out wie Telegram (ohne Editor).
-Text im Set-Node anpassen; fuer Instagram `media_url` setzen.
+### Bot antwortet nicht
 
-```bash
-docker exec n8n n8n import:workflow --input=/workflows/auto-post-social.json
-```
+- Workflow in n8n **aktiv**?  
+- `TELEGRAM_BOT_TOKEN` und `TELEGRAM_ALLOWED_CHAT_ID` in `.env` richtig?  
+- Nach Änderung an `.env`: `docker compose up -d`  
+- Du schreibst dem **richtigen** Bot? (`/start`)  
+- Chat-ID muss freigeschaltet sein — sonst kommt „Zugriff verweigert“.
 
-### Workflow 3: Discord only
+### n8n öffnet nicht
 
-Datei: `workflows/discord-autopost.json` — nur `DISCORD_WEBHOOK_URL` noetig.
-Anzeigename: `DISCORD_BOT_USERNAME` (Default: `ResPi Autoposter`).
+- `http://DEINE-PI-IP:5678` (http, nicht https)  
+- Am Pi: `docker compose logs -f n8n`
 
-```bash
-docker exec n8n n8n import:workflow --input=/workflows/discord-autopost.json
-docker exec n8n n8n update:workflow --id discordautopost1 --active=true
-```
+---
 
-### Workflow 4: Google Maps / Business → Social
+## 8. Mehr Technik
 
-Datei: `workflows/google-maps-to-social.json`  
-Liest eigene `localPosts` von `GOOGLE_POSTS_URL` und postet an `SOCIAL_WEBHOOK_URL`.
-OAuth am HTTP-Node empfohlen (Scope `business.manage`).
+| Datei | Für wen |
+|-------|---------|
+| [`DEPLOY-ON-PI.md`](DEPLOY-ON-PI.md) | IT / Agent: Zonen, SSH-Beweis, Import-Befehle |
+| `install-on-pi.sh` | Ein-Klick-Setup auf dem Pi |
+| `docker-compose.yml` | n8n + Portainer |
+| `.env.example` | Alle Platzhalter für Tokens |
+| `workflows/` | Fertige n8n-Abläufe (Telegram, Zeitplan, Discord, …) |
 
-## Plattform-Credentials (`.env`)
+**URLs nach dem Start**
 
-Vollstaendige Platzhalter: [`.env.example`](.env.example). Kurz:
+- n8n → `http://<PI-IP>:5678`  
+- Portainer → `https://<PI-IP>:9443`
 
-| Variable | Plattform |
-|----------|-----------|
-| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_ALLOWED_CHAT_ID` | Telegram-Bot |
-| `DISCORD_WEBHOOK_URL`, `DISCORD_BOT_USERNAME` | Discord |
-| `META_PAGE_ID`, `META_PAGE_ACCESS_TOKEN` | Facebook Page |
-| `INSTAGRAM_BUSINESS_ACCOUNT_ID` (+ gleicher Page-Token) | Instagram |
-| `GOOGLE_BUSINESS_POST_URL`, `GOOGLE_ACCESS_TOKEN` | Google Local Post (Schreiben) |
-| `GOOGLE_POSTS_URL` | Google Local Posts (Lesen, Workflow 4) |
-| `LINKEDIN_ACCESS_TOKEN`, `LINKEDIN_AUTHOR_URN` | LinkedIn |
-
-**Hinweise**
-
-- **Instagram:** Feed-Posts brauchen eine **oeffentliche** Bild-URL — reiner Text geht nicht.
-- **Google:** Access-Token sind kurzlebig; in Produktion n8n **Google OAuth2**-Credential
-  am HTTP-Node statt `GOOGLE_ACCESS_TOKEN`.
-- **LinkedIn / Meta:** Oft besser als n8n-Credential (OAuth) hinterlegen und Node-Auth
-  umstellen; die JSON-Workflows nutzen Env-Tokens als importierbare Stubs.
-- `$env`-URLs zeigen im Editor oft `[ERROR: not accessible via UI]` — zur Laufzeit ok
-  (`N8N_BLOCK_ENV_ACCESS_IN_NODE=false`).
-
-### Google Business Profile (Quelle/Ziel)
-
-1. Google Cloud Projekt, Business Profile APIs, OAuth-Client.
-2. Redirect: `http://<PI-IP>:5678/rest/oauth2-credential/callback`
-3. Scope: `https://www.googleapis.com/auth/business.manage`
-4. URL-Form: `https://mybusiness.googleapis.com/v4/accounts/<ACC>/locations/<LOC>/localPosts`
-
-### Meta (Facebook / Instagram)
-
-1. [Meta for Developers](https://developers.facebook.com/) App + Page Token (langlevig).
-2. Instagram Business/Creator an die Page koppeln → `INSTAGRAM_BUSINESS_ACCOUNT_ID`.
-
-### LinkedIn
-
-1. [LinkedIn Developers](https://www.linkedin.com/developers/) App, OAuth-Token.
-2. `LINKEDIN_AUTHOR_URN`: `urn:li:organization:…` oder `urn:li:person:…`.
-
-## Portainer & code-server
-
-- Portainer: `https://<PI-IP>:9443` (beim ersten Start Admin anlegen)
-- Optional Editor: `CODE_SERVER_PASSWORD=… docker compose --profile editor up -d` → `:8443`
-
-## Nuetzliche Befehle
-
-```bash
-docker compose logs -f n8n
-docker compose restart n8n
-docker compose down
-docker compose pull && docker compose up -d
-```
-
-Daten liegen im Volume `n8n_data`.
+Viel Erfolg — und viel Spaß beim Posten vom Sofa aus. 🚀
