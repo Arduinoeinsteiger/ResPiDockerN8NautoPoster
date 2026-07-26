@@ -95,7 +95,7 @@ Pi: <PI-USER>@<PI-IP>
    # In n8n: Telegram-Credential am Trigger zuweisen, Active schalten
    docker exec n8n n8n update:workflow --id telegrameditorpub1 --active=true
    docker exec n8n n8n update:workflow --id discordautopost1 --active=true
-6. Test: Discord-curl und/oder Telegram /help → Entwurf → /publish
+6. Test: Telegram /help → Text → Buttons (Plattformen/Optionen) → Veröffentlichen → Jetzt posten
 7. URLs: http://<PI-IP>:5678 und https://<PI-IP>:9443
 
 Bei Fehlern: Meldung zeigen, fixen, dann weiter.

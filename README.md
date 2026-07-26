@@ -86,17 +86,28 @@ Name in n8n: **Telegram Editor + Multi-Platform Publish** · ID: `telegrameditor
 
 **Bedienung im Chat mit dem Bot**
 
-| Aktion | Befehl / Nachricht |
-|--------|-------------------|
-| Hilfe | `/start` oder `/help` |
-| Entwurf schreiben | Beliebigen Text senden (wird gespeichert) |
-| Bild fuer Instagram | `/media https://…/bild.jpg` (oeffentlich erreichbar) |
-| Entwurf anzeigen | `/show` |
-| Auf **alle** Plattformen posten | `/publish` (oder `/post`) |
-| Entwurf verwerfen | `/cancel` |
+Nach dem Entwurf antwortet der Bot mit **Emoji-Inline-Buttons** (Callback Queries),
+z. B. 📢 Veröffentlichen · 👀 Vorschau · ❌ Abbrechen · 📡 Plattformen · 🔗 Verbinden:
 
-Nach `/publish` fan-out: Discord → Facebook → Instagram (2 Schritte) → Google Business → LinkedIn.
-Antwort im Telegram-Chat mit Kurzstatus.
+| Button / Befehl | Wirkung |
+|-----------------|--------|
+| Text senden | Entwurf speichern + Hauptmenü |
+| **Veröffentlichen** → **Jetzt posten** | Fan-out nur auf gewählte Plattformen |
+| **Vorschau** / `/show` | Titel, Text, Media, Plattformen, Timing |
+| **Optionen** | Titel, Media-URL, Text/Body, Sofort vs. Zeit planen |
+| **Plattformen** | Discord / FB / IG / Google / LinkedIn einzeln umschalten |
+| **Verbinden** / `/connect` | Einmaliges Credential-Setup |
+| **Abbrechen** / `/cancel` | Entwurf verwerfen |
+| `/media`, `/title`, `/webhook` | Direkt setzen |
+
+**Verbinden (einmalig)**
+
+- **Discord:** Button → Webhook-URL als nächste Nachricht (oder `/webhook <url>`). Wird in Workflow-Static-Data gespeichert; für Dauerhaftigkeit auch `DISCORD_WEBHOOK_URL` in `.env`.
+- **Facebook / Instagram / Google / LinkedIn:** kein OAuth in Telegram — Bot verweist auf n8n Credentials unter `http://192.168.1.232:5678` bzw. Tokens in `.env` (siehe unten).
+
+**Publish-Optionen:** Timing *jetzt* oder Datum `YYYY-MM-DD HH:MM` (wird vom Poller ~10s ausgeführt). Content = optionaler Titel + Text; Instagram braucht Media-URL.
+
+Fan-out nur für aktivierte Plattformen (deaktivierte = „übersprungen“). Antwort mit Kurzstatus im Chat.
 
 **Import (CLI)**
 

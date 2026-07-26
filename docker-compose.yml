@@ -1,7 +1,7 @@
 services:
   n8n:
-    # Offizielles n8n-Image (multi-arch: arm64/armv7/amd64) — Raspberry Pi 4 und x86.
-    # Dieses Repo ist nur Pi / Docker / n8n Social-Autopost — kein ESP, keine Firmware.
+    # Das offizielle n8n-Image ist multi-arch (arm64/armv7/amd64),
+    # laeuft also sowohl auf dem Raspberry Pi 4 als auch auf x86.
     image: n8nio/n8n:latest
     container_name: n8n
     restart: unless-stopped
@@ -9,11 +9,14 @@ services:
       - "5678:5678"
     environment:
       # --- Zugang / Sicherheit ---
+      # Basic-Auth vor die n8n-Oberflaeche schalten. Passwort in .env setzen!
       - N8N_BASIC_AUTH_ACTIVE=${N8N_BASIC_AUTH_ACTIVE:-true}
       - N8N_BASIC_AUTH_USER=${N8N_BASIC_AUTH_USER:-admin}
       - N8N_BASIC_AUTH_PASSWORD=${N8N_BASIC_AUTH_PASSWORD:-changeme}
+      # Im LAN ohne HTTPS: sonst werden Cookies blockiert.
       - N8N_SECURE_COOKIE=false
       # --- Host / URL ---
+      # Auf dem Pi z. B. auf die feste IP setzen: http://192.168.x.x:5678/
       - N8N_HOST=${N8N_HOST:-localhost}
       - N8N_PORT=5678
       - N8N_PROTOCOL=http
@@ -22,34 +25,41 @@ services:
       - GENERIC_TIMEZONE=${GENERIC_TIMEZONE:-Europe/Berlin}
       - TZ=${GENERIC_TIMEZONE:-Europe/Berlin}
       # --- Verschluesselungsschluessel fuer gespeicherte Credentials ---
+      # Einmal fest setzen und NICHT mehr aendern, sonst sind Credentials unlesbar.
       - N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY:-please-change-this-key}
       - N8N_RUNNERS_ENABLED=true
-      # Erlaubt $env.* in Node-Ausdruecken (Telegram/Plattform-Tokens).
+      # Erlaubt den Zugriff auf $env.* in Node-Ausdruecken (fuer SOCIAL_WEBHOOK_URL noetig).
       - N8N_BLOCK_ENV_ACCESS_IN_NODE=false
-      # --- Generischer Webhook (auto-post-social) ---
+      # --- Ziel fuer den Auto-Post-Workflow ---
+      # Hier den echten Webhook eintragen (Discord/Telegram/X/eigener Endpoint).
+      # Der Workflow liest diese Variable per {{ $env.SOCIAL_WEBHOOK_URL }}.
       - SOCIAL_WEBHOOK_URL=${SOCIAL_WEBHOOK_URL:-http://localhost:5678/}
-      # --- Telegram Bot (Editor + Publish) ---
-      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
-      - TELEGRAM_ALLOWED_CHAT_ID=${TELEGRAM_ALLOWED_CHAT_ID:-}
-      # --- Discord ---
+      # --- Quelle: Google Business Profile "localPosts" (erscheinen auf Google Maps) ---
+      # z. B. https://mybusiness.googleapis.com/v4/accounts/<ACC>/locations/<LOC>/localPosts
+      # Authentifizierung via OAuth2-Credential am HTTP-Node (siehe README).
+      - GOOGLE_POSTS_URL=${GOOGLE_POSTS_URL:-http://localhost:5678/}
+      # --- Discord: Webhook-URL des Ziel-Channels (Server > Kanal > Integrationen > Webhooks) ---
       - DISCORD_WEBHOOK_URL=${DISCORD_WEBHOOK_URL:-http://localhost:5678/}
       - DISCORD_BOT_USERNAME=${DISCORD_BOT_USERNAME:-ResPi Autoposter}
-      # --- Meta: Facebook + Instagram ---
+      # --- Telegram Autoposter (Bot-Token + erlaubte Chat-ID(s), kommagetrennt) ---
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
+      - TELEGRAM_ALLOWED_CHAT_ID=${TELEGRAM_ALLOWED_CHAT_ID:-}
+      # --- Optionale Social-APIs (leere Defaults: Nodes melden Fehler, neverError) ---
       - META_PAGE_ID=${META_PAGE_ID:-}
       - META_PAGE_ACCESS_TOKEN=${META_PAGE_ACCESS_TOKEN:-}
       - INSTAGRAM_BUSINESS_ACCOUNT_ID=${INSTAGRAM_BUSINESS_ACCOUNT_ID:-}
-      # --- Google Business Profile ---
-      - GOOGLE_POSTS_URL=${GOOGLE_POSTS_URL:-http://localhost:5678/}
-      - GOOGLE_BUSINESS_POST_URL=${GOOGLE_BUSINESS_POST_URL:-http://localhost:5678/}
+      - GOOGLE_BUSINESS_POST_URL=${GOOGLE_BUSINESS_POST_URL:-}
       - GOOGLE_ACCESS_TOKEN=${GOOGLE_ACCESS_TOKEN:-}
-      # --- LinkedIn ---
       - LINKEDIN_ACCESS_TOKEN=${LINKEDIN_ACCESS_TOKEN:-}
       - LINKEDIN_AUTHOR_URN=${LINKEDIN_AUTHOR_URN:-}
     volumes:
+      # Persistente n8n-Daten (Workflows, Credentials, DB) ueberleben Neustarts.
       - n8n_data:/home/node/.n8n
+      # Optional: Workflows aus diesem Repo im Container verfuegbar machen.
       - ./workflows:/workflows
 
   # Portainer: Web-Oberflaeche zum Verwalten von Docker/Containern auf dem Pi.
+  # Erreichbar unter https://<PI-IP>:9443 (self-signed HTTPS) bzw. http://<PI-IP>:9000.
   portainer:
     image: portainer/portainer-ce:latest
     container_name: portainer
@@ -58,10 +68,13 @@ services:
       - "9000:9000"
       - "9443:9443"
     volumes:
+      # Zugriff auf den Docker-Daemon, um Container zu verwalten.
       - /var/run/docker.sock:/var/run/docker.sock
       - portainer_data:/data
 
-  # code-server: VS Code im Browser (optional, Profil "editor").
+  # code-server: VS Code im Browser, um Dateien/Workflows direkt auf dem Pi zu bearbeiten.
+  # Optional - startet nur mit Profil "editor":  docker compose --profile editor up -d
+  # Danach erreichbar unter http://<PI-IP>:8443 (Passwort aus CODE_SERVER_PASSWORD).
   code-server:
     image: codercom/code-server:latest
     container_name: code-server
@@ -73,6 +86,7 @@ services:
       - PASSWORD=${CODE_SERVER_PASSWORD:-changeme}
     user: "0:0"
     volumes:
+      # Das Projektverzeichnis im Editor verfuegbar machen.
       - ./:/home/coder/project
       - code_server_data:/home/coder/.local
 
