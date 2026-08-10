@@ -173,7 +173,7 @@ Im Bot: 🔗 **Verbinden** → 🗺️ **Google Business**:
 
 1. `GOOGLE_BUSINESS_POST_URL`  
    `https://mybusiness.googleapis.com/v4/accounts/…/locations/…/localPosts`  
-   (Account- + Location-ID aus dem Google Business Profile von FeTroc / Winterthur)
+   (Location/Geschäftscode `13051340990669201899` für FeTroc Winterthur; Account-ID noch aus accounts.list)
 2. `GOOGLE_ACCESS_TOKEN` (OAuth, Scope `business.manage`, oft `ya29.…`)
 
 Optional danach Meta / LinkedIn / Discord unter 🔗 Verbinden.
