@@ -165,15 +165,24 @@ Das machst du **einmal**. Danach nur noch posten.
 3. Die Webhook-URL als nächste Nachricht **einfügen und senden**.  
 4. Fertig. (Dauerhaft auch in `.env` als `DISCORD_WEBHOOK_URL` möglich.)
 
-### 📘📸🗺️💼 Facebook, Instagram, Google, LinkedIn — Tokens im Bot einfügen
+### 🗺️ Google Business für FeTroc ([fetroc.ch](https://fetroc.ch/))
 
-Kein n8n-Link nötig. Im Bot: 🔗 **Verbinden** → Plattform wählen → Secrets **Schritt für Schritt** in den Chat senden.
+Hauptweg (Discord optional). Website-URL allein reicht **nicht** als API-Ziel.
+
+Im Bot: 🔗 **Verbinden** → 🗺️ **Google Business**:
+
+1. `GOOGLE_BUSINESS_POST_URL`  
+   `https://mybusiness.googleapis.com/v4/accounts/…/locations/…/localPosts`  
+   (Account- + Location-ID aus dem Google Business Profile von FeTroc / Winterthur)
+2. `GOOGLE_ACCESS_TOKEN` (OAuth, Scope `business.manage`, oft `ya29.…`)
+
+Optional danach Meta / LinkedIn / Discord unter 🔗 Verbinden.
 
 | Plattform | Was du einfügst |
 |-----------|-----------------|
-| Discord | Webhook-URL |
-| Facebook / Instagram | `META_PAGE_ID`, Token, optional Instagram-ID |
-| Google Business | Post-URL + `GOOGLE_ACCESS_TOKEN` |
+| **Google Business** | Post-URL + Access-Token (**Standard**) |
+| Discord | Webhook-URL (optional) |
+| Facebook / Instagram | Page-ID, Token, optional IG-ID |
 | LinkedIn | Access-Token + Author-URN |
 
 ### 🔐 Systemeinrichtung mit Google Authenticator
@@ -181,7 +190,7 @@ Kein n8n-Link nötig. Im Bot: 🔗 **Verbinden** → Plattform wählen → Secre
 Im Bot: **🔗 Verbinden → 🔐 Google Authenticator** (oder `/setup`).
 
 1. App **Google Authenticator** → **+** → **Einrichtungsschlüssel eingeben** (kein QR).  
-2. Kontoname `ResPi Publish`, Typ **Zeitbasiert**.  
+2. Kontoname `FeTroc Publish`, Typ **Zeitbasiert**.  
 3. Nur den **🔑 Schlüssel** aus der Bot-Nachricht einfügen — **kein** `otpauth://`-Text.  
 4. Beim **🚀 Jetzt posten** den 6-stelligen Code aus der App senden.
 
@@ -313,10 +322,11 @@ systemctl is-active docker respi-n8n-watchdog.timer
 |----------|--------|
 | Raspberry Pi + Docker (n8n, Portainer) | ✅ läuft |
 | n8n Version | ✅ aktuell (Compose `latest` / Stable) |
-| Telegram-Bot-Workflow | ✅ aktiv |
-| Google Authenticator (`/setup`) | ✅ eingerichtet / anleitbar |
-| Discord / Meta / Google / LinkedIn Tokens | ⬜ einmalig im Bot unter 🔗 Verbinden |
+| Telegram-Bot-Workflow | ✅ aktiv (Standard: **Google**) |
+| Marke | FeTroc — [fetroc.ch](https://fetroc.ch/) |
+| Google Authenticator (`/setup`) | ✅ anleitbar |
+| Google Business Tokens (FeTroc GBP) | ⬜ einmalig im Bot unter 🔗 → 🗺️ |
 
-**Produktiver Abschluss:** `/setup` → 🔗 Discord (oder andere) → Text senden → 🚀 + 6-stelliger Code.
+**Produktiver Abschluss:** `/setup` → 🔗 → 🗺️ Google Business → Text (gerne mit `https://fetroc.ch/`) → 🚀 + 6-stelliger Code.
 
 Viel Erfolg — und viel Spaß beim Posten vom Sofa aus. 🚀

@@ -42,7 +42,7 @@ services:
       - GOOGLE_POSTS_URL=${GOOGLE_POSTS_URL:-http://localhost:5678/}
       # --- Discord: Webhook-URL des Ziel-Channels (Server > Kanal > Integrationen > Webhooks) ---
       - DISCORD_WEBHOOK_URL=${DISCORD_WEBHOOK_URL:-http://localhost:5678/}
-      - DISCORD_BOT_USERNAME=${DISCORD_BOT_USERNAME:-ResPi Autoposter}
+      - DISCORD_BOT_USERNAME=${DISCORD_BOT_USERNAME:-FeTroc Autoposter}
       # --- Telegram Autoposter (Bot-Token + erlaubte Chat-ID(s), kommagetrennt) ---
       - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
       - TELEGRAM_ALLOWED_CHAT_ID=${TELEGRAM_ALLOWED_CHAT_ID:-}
