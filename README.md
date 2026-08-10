@@ -176,12 +176,16 @@ Kein n8n-Link nötig. Im Bot: 🔗 **Verbinden** → Plattform wählen → Secre
 | Google Business | Post-URL + `GOOGLE_ACCESS_TOKEN` |
 | LinkedIn | Access-Token + Author-URN |
 
-### 🔐 Google Authenticator (Publish-Freigabe)
+### 🔐 Systemeinrichtung mit Google Authenticator
 
-Nach Google-Verbinden zeigt der Bot einen **manuellen Schlüssel** für die App „Google Authenticator“ (kein n8n-Link).  
-Dieser 6-stellige Code bestätigt nur **🚀 Jetzt posten** — er ist kein Google-Login.
+Im Bot: **🔗 Verbinden → 🔐 Google Authenticator** (oder `/setup`).
 
-Optional dauerhaft auch in `.env` (siehe `.env.example`) und `docker compose up -d`.
+1. App **Google Authenticator** → **+** → **Einrichtungsschlüssel eingeben** (kein QR).  
+2. Kontoname `ResPi Publish`, Typ **Zeitbasiert**.  
+3. Nur den **🔑 Schlüssel** aus der Bot-Nachricht einfügen — **kein** `otpauth://`-Text.  
+4. Beim **🚀 Jetzt posten** den 6-stelligen Code aus der App senden.
+
+Das ist die Publish-Freigabe — kein Google-Login und kein n8n-Link.
 
 > 📸 **Instagram:** braucht eine **öffentliche Bild-Adresse** (URL). Reiner Text reicht dort nicht.
 
@@ -300,5 +304,19 @@ systemctl is-active docker respi-n8n-watchdog.timer
 
 - n8n → `http://192.168.1.232:5678`  
 - Portainer → `https://192.168.1.232:9443` bzw. `http://192.168.1.232:9000`
+
+---
+
+## 10. Fertigstellung (Stand)
+
+| Baustein | Status |
+|----------|--------|
+| Raspberry Pi + Docker (n8n, Portainer) | ✅ läuft |
+| n8n Version | ✅ aktuell (Compose `latest` / Stable) |
+| Telegram-Bot-Workflow | ✅ aktiv |
+| Google Authenticator (`/setup`) | ✅ eingerichtet / anleitbar |
+| Discord / Meta / Google / LinkedIn Tokens | ⬜ einmalig im Bot unter 🔗 Verbinden |
+
+**Produktiver Abschluss:** `/setup` → 🔗 Discord (oder andere) → Text senden → 🚀 + 6-stelliger Code.
 
 Viel Erfolg — und viel Spaß beim Posten vom Sofa aus. 🚀
