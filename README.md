@@ -8,6 +8,7 @@ Du brauchst **keinen Desktop** auf dem Pi.
 Alles läuft im Hintergrund in **Docker** (wie kleine Programme in Boxen).
 
 > 🔧 Technische Details (SSH-Zonen, Agent-Prompts): [`DEPLOY-ON-PI.md`](DEPLOY-ON-PI.md)  
+> 🖥️ Betrieb auf dem **NUC** hinter Cloudflare Tunnel (ohne Portfreigabe): [`DEPLOY-ON-NUC.md`](DEPLOY-ON-NUC.md)  
 > 🤖 Anleitung für Cursor-Agenten: [`README-AGENT.md`](README-AGENT.md)
 
 ---
@@ -300,9 +301,11 @@ systemctl is-active docker respi-n8n-watchdog.timer
 | Datei | Für wen |
 |-------|---------|
 | [`DEPLOY-ON-PI.md`](DEPLOY-ON-PI.md) | IT / Agent: Zonen, SSH-Beweis, Import-Befehle |
+| [`DEPLOY-ON-NUC.md`](DEPLOY-ON-NUC.md) | NUC hinter Cloudflare Tunnel, Umzug vom alten Server |
 | [`README-AGENT.md`](README-AGENT.md) | Cursor-Agent: Ist-Zustand, Verbote, Befehle, Stolpersteine |
 | [`BUGREPORT-final.txt`](BUGREPORT-final.txt) | Letzter Test-/Bugreport |
 | `install-on-pi.sh` | Ein-Klick-Setup auf dem Pi (+ Autorestart) |
+| `install-on-nuc.sh` | Ein-Klick-Setup auf dem NUC (Tunnel statt offener Ports) |
 | `scripts/install-autorestart.sh` | Nur Autorestart nachziehen |
 | `scripts/backup-pi-image.sh` | SD-Image-Backup vom laufenden Pi → Laptop |
 | `docker-compose.yml` | n8n + Portainer + Healthcheck |
