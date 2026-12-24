@@ -2,3 +2,6 @@
 .env
 docker-compose.override.yml
 logs/
+
+# Cloudflare-Tunnel: config.yml + Credentials-JSON bleiben lokal
+cloudflared/
