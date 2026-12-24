@@ -1,9 +1,16 @@
 # README für Cursor-Agent (ResPi Autoposter)
 
 **Zielgruppe:** lokaler Cursor-Agent (`Local` + `Agent`).  
-**Mensch-Doku:** [`README.md`](README.md) · **Deploy-Zonen:** [`DEPLOY-ON-PI.md`](DEPLOY-ON-PI.md)
+**Mensch-Doku:** [`README.md`](README.md) · **Deploy-Zonen:** [`DEPLOY-ON-PI.md`](DEPLOY-ON-PI.md) (Pi, LAN) · [`DEPLOY-ON-NUC.md`](DEPLOY-ON-NUC.md) (NUC, Tunnel)
 
 Cloud-Agenten haben **kein LAN** → hier nicht deployen.
+
+**Zwei Zielsysteme, zwei Installer.** Der Pi laeuft im LAN mit offenen Ports
+(`install-on-pi.sh`). Der NUC ersetzt den alten Server und ist ausschliesslich ueber
+den Cloudflare Tunnel erreichbar (`install-on-nuc.sh`, Ports nur auf `127.0.0.1`).
+Beim NUC gilt zusaetzlich: **keine** Portfreigabe am Router anlegen, und `0.0.0.0` in
+`ss -tlnp` ist ein Fehler, kein Nebenbefund. Fertiger Prompt: Abschnitt
+„Prompt fuer den lokalen Agenten“ in [`DEPLOY-ON-NUC.md`](DEPLOY-ON-NUC.md).
 
 ---
 
@@ -56,6 +63,7 @@ IP kann sich ändern (DHCP). Bei Zweifel: Router / `getent hosts …local` / MAC
 | `scripts/docker-autorestart.sh` | dockerd + Container-Policies |
 | `scripts/install-autorestart.sh` | systemd Timer/Services + daemon.json live-restore |
 | `scripts/backup-pi-image.sh` | SD-Image-Backup vom laufenden Pi → Laptop |
+| `install-on-nuc.sh` | NUC-Setup hinter Cloudflare Tunnel (`BIND_ADDR=127.0.0.1`) |
 | `BUGREPORT-final.txt` | Letzter Teststand |
 
 ---
