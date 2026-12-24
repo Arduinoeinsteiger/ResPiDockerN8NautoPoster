@@ -117,6 +117,60 @@ auf die UI-Pfade anwenden.
 
 ---
 
+## Prompt fuer den lokalen Agenten
+
+> `<NUC-USER>`, `<NUC-IP>` und den Hostnamen ersetzen. Den Tunnel-Token **nicht**
+> in den Prompt schreiben — der Agent fragt ihn ab und setzt ihn per Umgebungsvariable.
+
+```
+Ziel: FeTroc Autoposter (n8n Social) aus
+https://github.com/Arduinoeinsteiger/ResPiDockerN8NautoPoster (Branch main)
+auf dem NUC installieren. Der NUC ersetzt den alten Server.
+Zugriff ausschliesslich ueber Cloudflare Tunnel — KEINE Portfreigabe am Router.
+
+Lies zuerst DEPLOY-ON-NUC.md (Zonen + Verbote). Kein ISO flashen,
+keine Router-Konfiguration, keine Secrets committen.
+NUC: <NUC-USER>@<NUC-IP>
+
+1. SSH-Beweis: hostname, hostname -I, whoami, cat /etc/os-release | head -2
+   → ausgeben und auf meine Bestaetigung warten, erst dann weiter.
+2. Pruefen, ob auf dem NUC schon etwas auf 5678/9000 laeuft:
+   docker ps und ss -tlnp | grep -E '5678|9000'
+   Falls ja: melden und auf Entscheidung warten (alter Stack?).
+3. Frag mich nach dem Cloudflare-Tunnel-Token und dem oeffentlichen Hostnamen.
+   Token NUR als Umgebungsvariable weitergeben, nie in eine Datei im Git.
+4. Installieren:
+   git clone https://github.com/Arduinoeinsteiger/ResPiDockerN8NautoPoster.git
+   cd ResPiDockerN8NautoPoster
+   CLOUDFLARE_TUNNEL_TOKEN=<token> N8N_PUBLIC_HOST=<hostname> bash install-on-nuc.sh
+5. Verifizieren und Ausgabe zeigen:
+   docker compose ps                  # n8n healthy, portainer up, cloudflared up
+   docker logs --tail 20 cloudflared  # "Registered tunnel connection"
+   curl -sS http://127.0.0.1:5678/healthz
+   ss -tlnp | grep -E '5678|9000'     # MUSS 127.0.0.1 sein, nicht 0.0.0.0
+   systemctl is-enabled docker respi-n8n-compose.service respi-n8n-watchdog.timer
+   Wenn eine Bindung auf 0.0.0.0 steht: stoppen und melden, nicht weitermachen.
+6. Erst nachdem ich bestaetigt habe, dass die Access-Policy steht:
+   https://<hostname> aufrufen lassen und mich das n8n-Owner-Konto anlegen lassen.
+7. Tokens in .env ergaenzen (ich liefere sie), dann docker compose up -d
+8. Workflows importieren und aktivieren:
+   docker exec n8n n8n import:workflow --input=/workflows/telegram-editor-publish.json
+   docker exec n8n n8n import:workflow --input=/workflows/discord-autopost.json
+   docker exec n8n n8n import:workflow --input=/workflows/auto-post-social.json
+   docker exec n8n n8n import:workflow --input=/workflows/google-maps-to-social.json
+   docker exec n8n n8n update:workflow --id telegrameditorpub1 --active=true
+   docker exec n8n n8n update:workflow --id discordautopost1 --active=true
+9. Test: Telegram /help → Text → Buttons → Veroeffentlichen → Jetzt posten
+
+Bei Fehlern: Meldung zeigen, fixen, dann weiter.
+```
+
+Soll der alte Server abgeloest werden, vor Schritt 4 einschieben: alten
+`N8N_ENCRYPTION_KEY` und das `n8n_data`-Volume sichern (siehe Zone 3) und den
+Schluessel in Schritt 4 als zusaetzliche Umgebungsvariable mitgeben.
+
+---
+
 ## Pruefen
 
 ```bash
