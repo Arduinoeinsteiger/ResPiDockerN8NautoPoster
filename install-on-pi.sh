@@ -76,7 +76,7 @@ log "n8n und Portainer werden gestartet ..."
 docker compose up -d
 
 # 5) Autorestart-Sequenzen (systemd: Boot-Compose + Watchdog alle 2 Min) ------
-if [ -x "${PROJECT_DIR}/scripts/install-autorestart.sh" ]; then
+if [ -f "${PROJECT_DIR}/scripts/install-autorestart.sh" ]; then
   log "Autorestart-Sequenzen werden eingerichtet ..."
   bash "${PROJECT_DIR}/scripts/install-autorestart.sh" || warn "Autorestart-Setup fehlgeschlagen (spaeter: bash scripts/install-autorestart.sh)"
 else

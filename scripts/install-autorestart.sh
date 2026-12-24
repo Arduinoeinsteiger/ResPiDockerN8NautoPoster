@@ -17,13 +17,16 @@ chmod +x "$WATCH" "$DOCKER_WATCH" "${PROJECT_DIR}/scripts/install-autorestart.sh
 # --- Docker daemon: live-restore + Log-Rotation -------------------------------
 # live-restore: Container laufen weiter, wenn dockerd neu startet.
 DAEMON_JSON="/etc/docker/daemon.json"
-tmp_daemon="$(mktemp)"
 if [[ -f "$DAEMON_JSON" ]]; then
-  # merge minimal keys via python if present
-  sudo python3 - <<PY
+  # Merge direkt als root in die Datei. Kein Umweg ueber mktemp: eine Temp-Datei
+  # in /tmp gehoert dem aufrufenden User, und fs.protected_regular (Debian 12)
+  # verweigert selbst root das Beschreiben fremder Dateien in /tmp.
+  sudo python3 - "$DAEMON_JSON" <<'PY'
 import json
+import sys
 from pathlib import Path
-p = Path("$DAEMON_JSON")
+
+p = Path(sys.argv[1])
 try:
     data = json.loads(p.read_text() or "{}")
 except Exception:
@@ -31,10 +34,9 @@ except Exception:
 data.setdefault("live-restore", True)
 data.setdefault("log-driver", "json-file")
 data.setdefault("log-opts", {"max-size": "10m", "max-file": "3"})
-Path("$tmp_daemon").write_text(json.dumps(data, indent=2) + "\n")
+p.write_text(json.dumps(data, indent=2) + "\n")
 print("merged daemon.json")
 PY
-  sudo mv "$tmp_daemon" "$DAEMON_JSON"
 else
   sudo tee "$DAEMON_JSON" >/dev/null <<'EOF'
 {
